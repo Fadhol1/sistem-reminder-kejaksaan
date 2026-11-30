@@ -66,17 +66,16 @@ class AuthController extends Controller
     }
 
     /**
-     * Mengunduh berkas APK aplikasi Android resmi dari storage/download/.
+     * Mengunduh berkas APK aplikasi Android terbaru dari storage/download/.
      */
     public function downloadApp()
     {
         $downloadDir = storage_path('download');
-        $preferredPath = $downloadDir . DIRECTORY_SEPARATOR . 'KN OKU.apk';
 
-        $apkPath = is_file($preferredPath)
-            ? $preferredPath
-            : collect(glob($downloadDir . DIRECTORY_SEPARATOR . '*.apk') ?: [])
-                ->first(fn (string $path) => is_file($path));
+        $apkPath = collect(glob($downloadDir . DIRECTORY_SEPARATOR . '*.apk') ?: [])
+            ->filter(fn (string $path) => is_file($path))
+            ->sortByDesc(fn (string $path) => sprintf('%012d_%s', filemtime($path) ?: 0, basename($path)))
+            ->first();
 
         if (!$apkPath) {
             abort(404, 'File aplikasi Android belum tersedia di server.');
