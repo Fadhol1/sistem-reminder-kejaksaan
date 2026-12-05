@@ -169,11 +169,11 @@ class Perkara extends Model
     }
 
     /**
-     * Mengecek apakah data perkara terkunci dari pengubahan data.
+     * Mengecek apakah data perkara terkunci dari pengubahan data (hanya terkunci jika perkara sudah selesai / SPDP dikembalikan).
      */
     public function isTerkunci(): bool
     {
-        return $this->isSelesai() || $this->isKoordinasiAwalOverdue();
+        return $this->isSelesai();
     }
 
     /**
@@ -193,7 +193,7 @@ class Perkara extends Model
     }
 
     /**
-     * Query scope untuk perkara aktif yang belum ditugaskan Jaksa dan masih dapat ditugaskan (belum terkunci/overdue).
+     * Query scope untuk perkara aktif yang belum ditugaskan Jaksa (termasuk yang masih berjalan meski Koordinasi Awal overdue).
      */
     public function scopeButuhPenugasanJaksa($query)
     {
@@ -206,20 +206,6 @@ class Perkara extends Model
             ->where('status_saat_ini', '!=', 'Tahap II Selesai')
             ->where('status_saat_ini', 'not like', '%FORM-3%')
             ->where('status_saat_ini', 'not like', '%P-20%')
-            ->where('status_saat_ini', 'not like', '%FORM-7%')
-            ->where('status_saat_ini', 'not like', '%Overdue%')
-            ->whereDoesntHave('activeReminders', function ($rQ) {
-                $rQ->where('status_urgensi', 'Overdue');
-            })
-            ->whereDoesntHave('reminders', function ($rQ) {
-                $rQ->where('tahap', \App\Services\PerkaraWorkflowService::TAHAP_KOORDINASI)
-                    ->where(function ($sub) {
-                        $sub->where('status_urgensi', 'Overdue')
-                            ->orWhere(function ($d) {
-                                $d->whereNotNull('deadline')
-                                  ->where('deadline', '<', now()->startOfDay());
-                            });
-                    });
-            });
+            ->where('status_saat_ini', 'not like', '%FORM-7%');
     }
 }

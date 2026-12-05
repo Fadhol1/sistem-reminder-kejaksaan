@@ -28,6 +28,8 @@ class NotificationService
     public const EVENT_AUTO_KOORDINASI = 'AUTO_TRANSITION_KOORDINASI';
     public const EVENT_STAGE_TRANSITION = 'STAGE_TRANSITION';
     public const EVENT_STAGE_CORRECTION = 'STAGE_CORRECTION';
+    public const EVENT_PERKARA_BARU_TANPA_JAKSA = 'PERKARA_BARU_TANPA_JAKSA';
+    public const EVENT_JAKSA_ASSIGNED = 'JAKSA_ASSIGNED';
     public const EVENT_BERITA_PUBLISHED = 'BERITA_PUBLISHED';
 
     protected FcmSenderService $fcmSender;
@@ -71,8 +73,136 @@ class NotificationService
             $recipients = $recipients->merge($pidumUsers);
         }
 
+        // 3. Kasi PIDUM (monitoring penuh seluruh peristiwa perkara secara read-only)
+        $kasiPidumUsers = User::where('role', 'kasipidum')->get();
+        if ($kasiPidumUsers->isNotEmpty()) {
+            $recipients = $recipients->merge($kasiPidumUsers);
+        }
+
         // Hilangkan duplikasi berdasarkan user ID
         return $recipients->unique('id')->values();
+    }
+
+    /**
+     * Format daftar nama Jaksa untuk konteks monitoring Kasi Pidum.
+     */
+    protected function formatJaksaLabelForMonitoring(Perkara $perkara): string
+    {
+        $names = $perkara->jaksas()->pluck('name')->filter()->values();
+        if ($names->isEmpty() && $perkara->jaksaUser) {
+            $names = collect([$perkara->jaksaUser->name]);
+        }
+        if ($names->isEmpty() && !empty($perkara->jaksa_nama)) {
+            return (string) $perkara->jaksa_nama;
+        }
+
+        return $names->isNotEmpty()
+            ? $names->implode(', ')
+            : 'Belum ditunjuk Jaksa / Menunggu P-16';
+    }
+
+    /**
+     * Kirim notifikasi custom kepada Kasi PIDUM saat perkara baru diinput tanpa penunjukan Jaksa (menunggu P-16).
+     */
+    public function notifyPerkaraCreatedWithoutJaksa(Perkara $perkara): array
+    {
+        $kasiPidumUsers = User::where('role', 'kasipidum')->get();
+        if ($kasiPidumUsers->isEmpty()) {
+            return [];
+        }
+
+        $title = Str::limit('⏳ Perkara Baru Menunggu P-16: ' . $perkara->nomor_perkara, 250);
+        $body = "Perkara {$perkara->nomor_perkara} telah diinput dan menunggu penunjukan Jaksa Peneliti (P-16). Timer SLA Koordinasi Awal (3 hari) telah aktif.";
+
+        $results = [];
+        foreach ($kasiPidumUsers as $recipient) {
+            $results[] = $this->dispatchNotification(
+                user: $recipient,
+                perkara: $perkara,
+                reminder: null,
+                eventType: self::EVENT_PERKARA_BARU_TANPA_JAKSA,
+                idempotencyKey: "new_no_jaksa_p{$perkara->id}_u{$recipient->id}",
+                title: $title,
+                body: $body
+            );
+        }
+
+        return $results;
+    }
+
+    /**
+     * Kirim notifikasi penunjukan Jaksa (P-16):
+     * - Jaksa yang baru ditunjuk menerima pemberitahuan penugasan perkara baru.
+     * - Kasi PIDUM menerima notifikasi custom lengkap dengan nama Jaksa dan nomor perkara.
+     *
+     * @param  array<int, int|string>  $newlyAssignedJaksaIds
+     */
+    public function notifyJaksaAssigned(Perkara $perkara, array $newlyAssignedJaksaIds): array
+    {
+        $cleanIds = collect($newlyAssignedJaksaIds)
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->sort()
+            ->values();
+
+        if ($cleanIds->isEmpty()) {
+            return [];
+        }
+
+        $newJaksas = User::whereIn('id', $cleanIds->all())
+            ->where('role', 'jaksa')
+            ->get();
+
+        if ($newJaksas->isEmpty()) {
+            return [];
+        }
+
+        $newlyAssignedNames = $newJaksas->pluck('name')->implode(', ');
+        $allJaksaLabel = $this->formatJaksaLabelForMonitoring($perkara);
+        $batchHash = md5($cleanIds->implode(',')) . '_' . now()->format('YmdHis');
+
+        $results = [];
+
+        // 1. Kirim ke Jaksa yang baru ditunjuk
+        $jaksaTitle = Str::limit('📋 Penunjukan Perkara Baru (P-16): ' . $perkara->nomor_perkara, 250);
+        $jaksaBody = "Anda ditunjuk sebagai Jaksa Peneliti pada perkara {$perkara->nomor_perkara} (Tahap: {$perkara->tahap_saat_ini}).";
+
+        foreach ($newJaksas as $jaksa) {
+            $results[] = $this->dispatchNotification(
+                user: $jaksa,
+                perkara: $perkara,
+                reminder: null,
+                eventType: self::EVENT_JAKSA_ASSIGNED,
+                idempotencyKey: "p16_jaksa_p{$perkara->id}_{$batchHash}_u{$jaksa->id}",
+                title: $jaksaTitle,
+                body: $jaksaBody
+            );
+        }
+
+        // 2. Kirim notifikasi custom lengkap ke Kasi PIDUM
+        $kasiPidumUsers = User::where('role', 'kasipidum')->get();
+        if ($kasiPidumUsers->isNotEmpty()) {
+            $kasiTitle = Str::limit('👤 Penunjukan Jaksa (P-16): ' . $perkara->nomor_perkara, 250);
+            $kasiBody = "Jaksa {$newlyAssignedNames} telah ditugaskan menangani perkara {$perkara->nomor_perkara} (Tahap: {$perkara->tahap_saat_ini}).";
+            if ($allJaksaLabel !== $newlyAssignedNames && !str_starts_with($allJaksaLabel, 'Belum ditunjuk')) {
+                $kasiBody .= " Tim Jaksa: {$allJaksaLabel}.";
+            }
+
+            foreach ($kasiPidumUsers as $kasiPidum) {
+                $results[] = $this->dispatchNotification(
+                    user: $kasiPidum,
+                    perkara: $perkara,
+                    reminder: null,
+                    eventType: self::EVENT_JAKSA_ASSIGNED,
+                    idempotencyKey: "p16_kasi_p{$perkara->id}_{$batchHash}_u{$kasiPidum->id}",
+                    title: $kasiTitle,
+                    body: $kasiBody
+                );
+            }
+        }
+
+        return $results;
     }
 
     /**
@@ -110,12 +240,16 @@ class NotificationService
         };
 
         $recipients = $this->resolveRecipients($perkara, $eventType);
+        $jaksaLabel = $this->formatJaksaLabelForMonitoring($perkara);
         $dateKey = now()->format('Y-m-d');
         $results = [];
 
         foreach ($recipients as $recipient) {
             // Idempotency Key: Unik per reminder, status urgensi, tanggal hari ini, dan user penerima
             $idempotencyKey = "rem_{$reminder->id}_{$urgency}_{$dateKey}_u{$recipient->id}";
+            $recipientBody = $recipient->isKasiPidum()
+                ? "{$body} [Jaksa: {$jaksaLabel}]"
+                : $body;
 
             $result = $this->dispatchNotification(
                 user: $recipient,
@@ -124,7 +258,7 @@ class NotificationService
                 eventType: $eventType,
                 idempotencyKey: $idempotencyKey,
                 title: $title,
-                body: $body
+                body: $recipientBody
             );
 
             $results[] = $result;
@@ -173,11 +307,15 @@ class NotificationService
         };
 
         $recipients = $this->resolveRecipients($perkara, $eventType);
+        $jaksaLabel = $this->formatJaksaLabelForMonitoring($perkara);
         $dateKey = now()->format('Y-m-d');
         $results = [];
 
         foreach ($recipients as $recipient) {
             $idempotencyKey = "trans_{$actionId}_p{$perkara->id}_{$dateKey}_u{$recipient->id}";
+            $recipientBody = $recipient->isKasiPidum()
+                ? "{$body} [Perkara: {$perkara->nomor_perkara} | Jaksa: {$jaksaLabel}]"
+                : $body;
 
             $result = $this->dispatchNotification(
                 user: $recipient,
@@ -186,7 +324,7 @@ class NotificationService
                 eventType: $eventType,
                 idempotencyKey: $idempotencyKey,
                 title: $title,
-                body: $body
+                body: $recipientBody
             );
 
             $results[] = $result;
@@ -270,9 +408,14 @@ class NotificationService
             }
         }
 
+        $jaksaLabel = $this->formatJaksaLabelForMonitoring($perkara);
         $results = [];
 
         foreach ($recipients as $recipient) {
+            $recipientBody = $recipient->isKasiPidum()
+                ? "{$body} [Jaksa: {$jaksaLabel}]"
+                : $body;
+
             $results[] = $this->dispatchNotification(
                 user: $recipient,
                 perkara: $perkara,
@@ -280,7 +423,7 @@ class NotificationService
                 eventType: $eventType,
                 idempotencyKey: $keyFactory($recipient),
                 title: $title,
-                body: $body
+                body: $recipientBody
             );
         }
 
@@ -298,7 +441,7 @@ class NotificationService
         }
 
         $recipients = User::query()
-            ->where('role', 'jaksa')
+            ->whereIn('role', ['jaksa', 'kasipidum'])
             ->orWhereHas('activeDeviceTokens')
             ->get()
             ->unique('id')

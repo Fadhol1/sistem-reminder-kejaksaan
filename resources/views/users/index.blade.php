@@ -97,6 +97,7 @@
                 <select name="role" class="block w-full rounded-lg border border-gray-300 py-2 px-3 text-sm focus-visible:outline-none focus:border-red-600 focus:ring-2 focus:ring-red-600/20">
                     <option value="">Semua Role</option>
                     <option value="jaksa" {{ request('role') == 'jaksa' ? 'selected' : '' }}>Jaksa</option>
+                    <option value="kasipidum" {{ request('role') == 'kasipidum' ? 'selected' : '' }}>Kasi PIDUM</option>
                     <option value="pidum" {{ request('role') == 'pidum' ? 'selected' : '' }}>PIDUM / Admin</option>
                 </select>
             </div>
@@ -152,10 +153,11 @@
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize 
                                     @if($user->role == 'pidum') bg-red-100 text-red-800 border border-red-200
+                                    @elseif($user->role == 'kasipidum') bg-indigo-100 text-indigo-800 border border-indigo-200
                                     @elseif($user->role == 'jaksa') bg-emerald-100 text-emerald-800 border border-emerald-200
                                     @else bg-blue-100 text-blue-800 border border-blue-200 @endif
                                 ">
-                                    {{ $user->role }}
+                                    {{ $user->role === 'kasipidum' ? 'Kasi Pidum' : $user->role }}
                                 </span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">

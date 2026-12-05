@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Perkara;
 use App\Models\PerkaraTimeline;
+use App\Services\Notification\NotificationService;
 use App\Services\PerkaraWorkflowService;
 use App\Services\SLAEngineService;
 use Illuminate\Http\Request;
@@ -111,7 +112,7 @@ class PerkaraController extends Controller
             })->count(),
         ];
 
-        if ($user && $user->isPidum()) {
+        if ($user && $user->canMonitorAllPerkara()) {
             $stats['tanpa_jaksa'] = (clone $summaryQuery)->butuhPenugasanJaksa()->count();
         }
 
@@ -183,7 +184,7 @@ class PerkaraController extends Controller
             'tersangkas.*.nama.required' => 'Nama tersangka wajib diisi.',
         ]);
 
-        DB::transaction(function () use ($validated) {
+        $perkara = DB::transaction(function () use ($validated) {
             $hasJaksas = !empty($validated['jaksas']);
             $firstJaksa = null;
             if ($hasJaksas) {
@@ -232,7 +233,24 @@ class PerkaraController extends Controller
 
             // Create Initial Reminder (max 3 days for Koordinasi Awal SLA)
             PerkaraWorkflowService::createReminder($perkara, PerkaraWorkflowService::TAHAP_KOORDINASI, 'SLA Koordinasi Awal', 3);
+
+            return $perkara;
         });
+
+        try {
+            $notificationService = app(NotificationService::class);
+            $assignedIds = $validated['jaksas'] ?? [];
+            if (!empty($assignedIds)) {
+                $notificationService->notifyJaksaAssigned($perkara, $assignedIds);
+            } else {
+                $notificationService->notifyPerkaraCreatedWithoutJaksa($perkara);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Notification dispatch failed on Perkara store', [
+                'perkara_id' => $perkara->id ?? null,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return redirect()->route('perkara.index')->with('success', 'Perkara berhasil ditambahkan.');
     }
@@ -250,10 +268,6 @@ class PerkaraController extends Controller
 
         if ($perkara->isSelesai()) {
             abort(403, 'Akses Ditolak: Perkara telah selesai / SPDP telah dikembalikan dan berkas diarsipkan.');
-        }
-
-        if ($perkara->isKoordinasiAwalOverdue()) {
-            abort(403, 'Akses Ditolak: Perkara pada tahap Koordinasi Awal telah overdue / melewati batas waktu SLA dan terkunci dari pengubahan.');
         }
 
         $jaksas = \App\Models\User::where('role', 'jaksa')->orderBy('name')->get();
@@ -275,10 +289,6 @@ class PerkaraController extends Controller
 
         if ($perkara->isSelesai()) {
             abort(403, 'Akses Ditolak: Perkara telah selesai / SPDP telah dikembalikan dan berkas diarsipkan.');
-        }
-
-        if ($perkara->isKoordinasiAwalOverdue()) {
-            abort(403, 'Akses Ditolak: Perkara pada tahap Koordinasi Awal telah overdue / melewati batas waktu SLA dan terkunci dari pembaruan data.');
         }
 
         // Normalisasi jika input dikirim sebagai single string 'penyidik'
@@ -309,6 +319,11 @@ class PerkaraController extends Controller
             'tersangkas.min' => 'Minimal harus ada satu tersangka.',
             'tersangkas.*.nama.required' => 'Nama tersangka wajib diisi.',
         ]);
+
+        $previousJaksaIds = $perkara->jaksas()
+            ->pluck('users.id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
 
         DB::transaction(function () use ($validated, $perkara) {
             $hasJaksas = !empty($validated['jaksas']);
@@ -345,6 +360,22 @@ class PerkaraController extends Controller
                 ]);
             }
         });
+
+        $newJaksaIds = collect($validated['jaksas'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $newlyAssignedJaksaIds = array_values(array_diff($newJaksaIds, $previousJaksaIds));
+
+        if (!empty($newlyAssignedJaksaIds)) {
+            try {
+                app(NotificationService::class)->notifyJaksaAssigned($perkara->fresh(), $newlyAssignedJaksaIds);
+            } catch (\Throwable $e) {
+                Log::warning('Notification dispatch failed on Perkara update P-16 assignment', [
+                    'perkara_id' => $perkara->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
 
         return redirect()->route('perkara.show', $perkara->id)->with('success', 'Perkara berhasil diperbarui.');
     }
@@ -383,10 +414,6 @@ class PerkaraController extends Controller
         }
 
         $perkara = Perkara::findOrFail($id);
-
-        if ($perkara->isKoordinasiAwalOverdue()) {
-            return redirect()->back()->with('error', 'Akses Ditolak: Perkara pada tahap Koordinasi Awal telah overdue dan terkunci dari pencatatan perkembangan.');
-        }
 
         $validated = $request->validate([
             'action_id' => 'required|string',

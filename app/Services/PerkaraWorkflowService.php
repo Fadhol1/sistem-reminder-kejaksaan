@@ -21,11 +21,6 @@ class PerkaraWorkflowService
     // Mendapatkan opsi aksi berdasarkan tahap dan status saat ini
     public static function getAvailableActions(Perkara $perkara): array
     {
-        // Jika perkara pada tahap Koordinasi Awal telah overdue, semua aksi perkembangan dinonaktifkan / dikunci
-        if ($perkara->isKoordinasiAwalOverdue()) {
-            return [];
-        }
-
         $tahap = $perkara->tahap_saat_ini;
         $status = $perkara->status_saat_ini;
 
@@ -33,9 +28,8 @@ class PerkaraWorkflowService
 
         switch ($tahap) {
             case self::TAHAP_KOORDINASI:
-                if (in_array($status, ['Menunggu Koordinasi', 'Koordinasi Selesai'])) {
-                    $actions[] = ['id' => 'koordinasi_selesai', 'label' => 'Koordinasi Selesai'];
-                }
+                // Tetap dapat dilanjutkan ke Monitoring Penyidikan meskipun melewati SLA 3 hari (Form-1B/1C hanya teguran administrasi)
+                $actions[] = ['id' => 'koordinasi_selesai', 'label' => 'Koordinasi Selesai'];
                 break;
 
             case self::TAHAP_MONITORING:
@@ -89,10 +83,6 @@ class PerkaraWorkflowService
      */
     public static function getWebAvailableActions(Perkara $perkara): array
     {
-        if ($perkara->isKoordinasiAwalOverdue()) {
-            return [];
-        }
-
         $tahap = $perkara->tahap_saat_ini;
         $status = $perkara->status_saat_ini;
 
@@ -129,10 +119,6 @@ class PerkaraWorkflowService
 
     public static function processAction(Perkara $perkara, string $actionId, array $data, ?int $userId = null, string $actorType = 'USER'): bool
     {
-        if ($perkara->isKoordinasiAwalOverdue() && $actionId !== 'tindak_lanjut_koordinasi_overdue') {
-            throw new \DomainException('Perkara pada tahap Koordinasi Awal telah overdue dan terkunci dari pencatatan perkembangan.');
-        }
-
         return DB::transaction(function () use ($perkara, $actionId, $data, $userId, $actorType): bool {
             // 1. Lock record Perkara untuk mencegah race condition & stale update
             $lockedPerkara = Perkara::lockForUpdate()->find($perkara->id);

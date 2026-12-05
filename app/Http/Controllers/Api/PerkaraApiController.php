@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Perkara;
 use App\Models\PerkaraReminder;
 use App\Models\PerkaraTimeline;
+use App\Services\Notification\NotificationService;
 use App\Services\PerkaraWorkflowService;
 use App\Services\SLAEngineService;
 use Carbon\Carbon;
@@ -26,11 +27,11 @@ class PerkaraApiController extends Controller
     {
         SLAEngineService::runThrottled();
 
-        $query = Perkara::with(['tersangkas', 'activeReminders', 'latestTimeline'])->orderBy('created_at', 'desc');
+        $query = Perkara::with(['tersangkas', 'activeReminders', 'latestTimeline', 'jaksas:id,name'])->orderBy('created_at', 'desc');
 
-        // Filter berdasarkan role user (selain Admin PIDUM, dibatasi hanya perkara yang ditugaskan kepadanya)
+        // Filter berdasarkan role user (selain Admin PIDUM & Kasi PIDUM, dibatasi hanya perkara yang ditugaskan kepadanya)
         $user = $request->user();
-        if ($user && !$user->isPidum()) {
+        if ($user && !$user->canMonitorAllPerkara()) {
             $query->whereHas('jaksas', function ($q) use ($user) {
                 $q->where('users.id', $user->id);
             });
@@ -52,6 +53,37 @@ class PerkaraApiController extends Controller
             $query->where('tahap_saat_ini', $request->input('tahap'));
         }
 
+        // Filter kelompok status perkara (aktif, selesai, tanpa_jaksa) untuk monitoring
+        $kelompok = strtolower((string) $request->input('status_kelompok', ''));
+        if ($kelompok === 'tanpa_jaksa') {
+            $query->butuhPenugasanJaksa();
+        } elseif ($kelompok === 'aktif') {
+            $query->where('status_saat_ini', '!=', 'Tahap II Selesai')
+                ->where('status_saat_ini', 'not like', '%FORM-3%')
+                ->where('status_saat_ini', 'not like', '%P-20%')
+                ->where('status_saat_ini', 'not like', '%FORM-7%');
+        } elseif ($kelompok === 'selesai') {
+            $query->where(function ($q) {
+                $q->where('status_saat_ini', 'Tahap II Selesai')
+                    ->orWhere('status_saat_ini', 'like', '%FORM-3%')
+                    ->orWhere('status_saat_ini', 'like', '%P-20%')
+                    ->orWhere('status_saat_ini', 'like', '%FORM-7%');
+            });
+        }
+
+        // Filter berdasarkan tingkat urgensi reminder aktif (Overdue, Jatuh Tempo, H-3, Aman, semua_mendesak)
+        $urgensi = $request->input('urgensi');
+        if ($urgensi === 'semua_mendesak') {
+            $query->whereHas('activeReminders', function ($q) {
+                $q->urgent();
+            });
+        } elseif (!empty($urgensi) && !in_array(strtolower((string) $urgensi), ['semua', 'all'], true)) {
+            $urgensiList = array_map('trim', explode(',', (string) $urgensi));
+            $query->whereHas('activeReminders', function ($q) use ($urgensiList) {
+                $q->whereIn('status_urgensi', $urgensiList);
+            });
+        }
+
         // Filter berdasarkan status kegiatan
         if ($request->filled('status')) {
             $query->where('status_saat_ini', $request->input('status'));
@@ -71,8 +103,30 @@ class PerkaraApiController extends Controller
         $perPage = max(1, min((int) $request->input('per_page', 15), 50));
         $perkaras = $query->paginate($perPage);
 
+        // Ringkasan jumlah perkara per kategori/tahap untuk pill filter aplikasi mobile
+        $summaryBase = Perkara::query();
+        if ($user && !$user->canMonitorAllPerkara()) {
+            $summaryBase->whereHas('jaksas', function ($q) use ($user) {
+                $q->where('users.id', $user->id);
+            });
+        }
+
+        $summary = [
+            'total' => (clone $summaryBase)->count(),
+            'tanpa_jaksa' => (clone $summaryBase)->butuhPenugasanJaksa()->count(),
+            'per_tahap' => [
+                'koordinasi_awal' => (clone $summaryBase)->where('tahap_saat_ini', PerkaraWorkflowService::TAHAP_KOORDINASI)->count(),
+                'monitoring_spdp' => (clone $summaryBase)->where('tahap_saat_ini', PerkaraWorkflowService::TAHAP_MONITORING)->count(),
+                'penelitian_p24' => (clone $summaryBase)->where('tahap_saat_ini', PerkaraWorkflowService::TAHAP_P24)->count(),
+                'pra_penuntutan_p19' => (clone $summaryBase)->where('tahap_saat_ini', PerkaraWorkflowService::TAHAP_P19)->count(),
+                'tahap_i_p21' => (clone $summaryBase)->where('tahap_saat_ini', PerkaraWorkflowService::TAHAP_P21)->count(),
+                'tahap_ii' => (clone $summaryBase)->where('tahap_saat_ini', PerkaraWorkflowService::TAHAP_II)->count(),
+            ],
+        ];
+
         return response()->json([
             'success' => true,
+            'summary' => $summary,
             'data' => $perkaras,
         ]);
     }
@@ -106,9 +160,9 @@ class PerkaraApiController extends Controller
             ], 404);
         }
 
-        // Keamanan IDOR: selain Admin PIDUM, hanya boleh membuka detail perkara yang ditugaskan kepadanya
+        // Keamanan IDOR: selain Admin PIDUM & Kasi PIDUM, hanya boleh membuka detail perkara yang ditugaskan kepadanya
         $user = $request->user();
-        if ($user && !$user->isPidum()) {
+        if ($user && !$user->canMonitorAllPerkara()) {
             $isAssigned = $perkara->jaksas->contains('id', $user->id);
             if (!$isAssigned) {
                 return response()->json([
@@ -141,9 +195,9 @@ class PerkaraApiController extends Controller
             ], 404);
         }
 
-        // Keamanan IDOR: selain Admin PIDUM, hanya boleh melihat timeline perkara yang ditugaskan kepadanya
+        // Keamanan IDOR: selain Admin PIDUM & Kasi PIDUM, hanya boleh melihat timeline perkara yang ditugaskan kepadanya
         $user = $request->user();
-        if ($user && !$user->isPidum()) {
+        if ($user && !$user->canMonitorAllPerkara()) {
             $isAssigned = $perkara->jaksas->contains('id', $user->id);
             if (!$isAssigned) {
                 return response()->json([
@@ -185,7 +239,7 @@ class PerkaraApiController extends Controller
             'user:id,name,role'
         ])->orderBy('tanggal_kejadian', 'desc')->orderBy('id', 'desc');
 
-        if ($user && !$user->isPidum()) {
+        if ($user && !$user->canMonitorAllPerkara()) {
             $query->whereHas('perkara.jaksas', function ($sub) use ($user) {
                 $sub->where('users.id', $user->id);
             });
@@ -269,7 +323,7 @@ class PerkaraApiController extends Controller
             ], 422);
         }
 
-        return DB::transaction(function () use ($validated, $request) {
+        $result = DB::transaction(function () use ($validated, $request) {
             // Kumpulkan daftar nama penyidik
             $penyidikList = [];
             if (!empty($validated['penyidiks'])) {
@@ -365,12 +419,31 @@ class PerkaraApiController extends Controller
             // Muat relasi lengkap untuk response
             $perkara->load(['latestTimeline', 'activeReminders', 'jaksas:id,name,role', 'tersangkas', 'penyidiks']);
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Data perkara baru berhasil disimpan dan diinisialisasi.',
-                'data' => $perkara,
-            ], 201);
+            return [
+                'perkara' => $perkara,
+                'jaksa_ids' => $jaksaIds,
+            ];
         });
+
+        try {
+            $notificationService = app(NotificationService::class);
+            if (!empty($result['jaksa_ids'])) {
+                $notificationService->notifyJaksaAssigned($result['perkara'], $result['jaksa_ids']);
+            } else {
+                $notificationService->notifyPerkaraCreatedWithoutJaksa($result['perkara']);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Notification dispatch failed on API Perkara store', [
+                'perkara_id' => $result['perkara']->id ?? null,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data perkara baru berhasil disimpan dan diinisialisasi.',
+            'data' => $result['perkara'],
+        ], 201);
     }
 
     public function destroy(Request $request, $id)
@@ -456,13 +529,6 @@ class PerkaraApiController extends Controller
 
         return DB::transaction(function () use ($validated, $request, $perkaraId) {
             $perkara = Perkara::with(['activeReminders', 'reminders'])->findOrFail($perkaraId);
-
-            if ($perkara->isKoordinasiAwalOverdue()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Akses Ditolak: Perkara pada tahap Koordinasi Awal telah overdue / melewati batas waktu SLA dan terkunci dari pembaruan data.',
-                ], 403);
-            }
 
             // 1. Simpan riwayat perkembangan ke perkara_timelines
             $timeline = $perkara->timelines()->create([
@@ -552,8 +618,8 @@ class PerkaraApiController extends Controller
             },
         ]);
 
-        // 2. Filter data hanya milik user yang sedang login (selain Admin PIDUM)
-        if ($user && !$user->isPidum()) {
+        // 2. Filter data hanya milik user yang sedang login (selain Admin PIDUM & Kasi PIDUM)
+        if ($user && !$user->canMonitorAllPerkara()) {
             if ($user->role === 'penyidik') {
                 $query->whereHas('perkara', function ($q) use ($user) {
                     $q->where('penyidik', $user->name);
@@ -609,7 +675,7 @@ class PerkaraApiController extends Controller
 
         // 8. Rekapitulasi ringkas statistik dashboard Android
         $summaryQuery = PerkaraReminder::where('is_active', true);
-        if ($user && !$user->isPidum()) {
+        if ($user && !$user->canMonitorAllPerkara()) {
             if ($user->role === 'penyidik') {
                 $summaryQuery->whereHas('perkara', function ($q) use ($user) {
                     $q->where('penyidik', $user->name);
@@ -655,8 +721,8 @@ class PerkaraApiController extends Controller
             },
         ]);
 
-        // 1. Role-based scoping (selain Admin PIDUM hanya melihat perkara miliknya)
-        if ($user && !$user->isPidum()) {
+        // 1. Role-based scoping (selain Admin PIDUM & Kasi PIDUM hanya melihat perkara miliknya)
+        if ($user && !$user->canMonitorAllPerkara()) {
             $query->whereHas('perkara.jaksas', function ($q) use ($user) {
                 $q->where('users.id', $user->id);
             });
@@ -703,7 +769,7 @@ class PerkaraApiController extends Controller
 
         // 7. Ringkasan statistik untuk header kartu log di aplikasi mobile
         $summaryQuery = PerkaraReminder::query();
-        if ($user && !$user->isPidum()) {
+        if ($user && !$user->canMonitorAllPerkara()) {
             $summaryQuery->whereHas('perkara.jaksas', function ($q) use ($user) {
                 $q->where('users.id', $user->id);
             });
@@ -744,6 +810,22 @@ class PerkaraApiController extends Controller
 
         $user = $request->user();
 
+        // 0. Kasi PIDUM hanya monitoring (Read-Only): akses OK, tetapi tidak ada aksi eksekusi
+        if ($user && $user->isKasiPidum()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Mode monitoring (Read-Only): Kasi PIDUM hanya memantau perkembangan perkara.',
+                'perkara' => [
+                    'id' => $perkara->id,
+                    'nomor_perkara' => $perkara->nomor_perkara,
+                    'tahap_saat_ini' => $perkara->tahap_saat_ini,
+                    'status_saat_ini' => $perkara->status_saat_ini,
+                ],
+                'can_execute' => false,
+                'data' => [],
+            ], 200);
+        }
+
         // 1. Jaksa hanya boleh melihat/mengeksekusi aksi jika ditugaskan pada perkara terkait via pivot perkara_jaksa
         if ($user && $user->isJaksa()) {
             $isAssigned = $perkara->jaksas()->where('users.id', $user->id)->exists();
@@ -765,17 +847,7 @@ class PerkaraApiController extends Controller
             ], 403);
         }
 
-        // 2. Proteksi Overdue Koordinasi Awal
-        if ($perkara->isKoordinasiAwalOverdue()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Perkara pada tahap Koordinasi Awal telah overdue dan terkunci dari pencatatan perkembangan.',
-                'can_execute' => false,
-                'data' => [],
-            ], 403);
-        }
-
-        // 3. Ambil opsi aksi dinamis dari PerkaraWorkflowService (single source of truth)
+        // 2. Ambil opsi aksi dinamis dari PerkaraWorkflowService (single source of truth)
         $actions = PerkaraWorkflowService::getAvailableActions($perkara);
 
         return response()->json([
@@ -839,15 +911,7 @@ class PerkaraApiController extends Controller
                 ], 403);
             }
 
-            // 4. Proteksi Overdue Koordinasi Awal
-            if ($perkara->isKoordinasiAwalOverdue()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Akses ditolak: Perkara pada tahap Koordinasi Awal telah overdue dan terkunci dari pencatatan perkembangan.',
-                ], 403);
-            }
-
-            // 5. Validasi Ulang Action terhadap state mutakhir perkara (Proteksi Stale State)
+            // 4. Validasi Ulang Action terhadap state mutakhir perkara (Proteksi Stale State)
             $availableActions = PerkaraWorkflowService::getAvailableActions($perkara);
             $actionValid = collect($availableActions)->contains('id', $validated['action_id']);
 

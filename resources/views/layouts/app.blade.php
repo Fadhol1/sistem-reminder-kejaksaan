@@ -307,11 +307,27 @@
             <!-- Navbar Right Actions -->
             <div class="flex items-center gap-3 shrink-0">
                 <!-- Role Badge -->
+                @php
+                    $roleBadgeClasses = match (auth()->user()->role) {
+                        'pidum' => 'bg-red-50 text-red-700 border border-red-200',
+                        'kasipidum' => 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+                        default => 'bg-amber-50 text-amber-800 border border-amber-200',
+                    };
+                    $roleDotClass = match (auth()->user()->role) {
+                        'pidum' => 'bg-red-600',
+                        'kasipidum' => 'bg-indigo-600',
+                        default => 'bg-amber-500',
+                    };
+                    $roleLabel = match (auth()->user()->role) {
+                        'pidum' => 'Admin Pidum',
+                        'kasipidum' => 'Kasi Pidum (Monitoring)',
+                        default => 'Jaksa Peneliti',
+                    };
+                @endphp
                 <span
-                    class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ auth()->user()->isPidum() ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
-                    <span
-                        class="w-1.5 h-1.5 rounded-full {{ auth()->user()->isPidum() ? 'bg-red-600' : 'bg-amber-500' }}"></span>
-                    {{ auth()->user()->role === 'pidum' ? 'Admin Pidum' : 'Jaksa Peneliti' }}
+                    class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ $roleBadgeClasses }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $roleDotClass }}"></span>
+                    {{ $roleLabel }}
                 </span>
 
                 <!-- User Profile Pill Link -->

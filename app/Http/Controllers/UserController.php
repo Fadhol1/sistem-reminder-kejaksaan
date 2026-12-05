@@ -62,7 +62,7 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'role' => ['required', 'string', 'in:jaksa,pidum'],
+            'role' => ['required', 'string', 'in:jaksa,pidum,kasipidum'],
             'nip' => ['nullable', 'string', 'max:50', 'unique:users'],
             'nrp' => ['nullable', 'string', 'max:50'],
             'nomor_hp' => ['nullable', 'string', 'max:20'],
@@ -117,7 +117,7 @@ class UserController extends Controller
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
-            'role' => ['required', 'string', 'in:jaksa,pidum'],
+            'role' => ['required', 'string', 'in:jaksa,pidum,kasipidum'],
             'nip' => ['nullable', 'string', 'max:50', 'unique:users,nip,' . $user->id],
             'nrp' => ['nullable', 'string', 'max:50'],
             'nomor_hp' => ['nullable', 'string', 'max:20'],

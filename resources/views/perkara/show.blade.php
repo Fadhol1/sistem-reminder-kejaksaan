@@ -26,17 +26,6 @@
                             </svg>
                             Selesai (Arsip)
                         </span>
-                    @elseif($perkara->isKoordinasiAwalOverdue())
-                        <span
-                            class="inline-flex items-center justify-center rounded-lg text-sm font-medium bg-gray-100 border border-gray-200 text-gray-400 h-9 px-3.5 py-2 cursor-not-allowed select-none"
-                            title="Perkara pada tahap Koordinasi Awal yang overdue terkunci dan tidak dapat diubah">
-                            <svg class="mr-1.5 h-4 w-4 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none"
-                                viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
-                            </svg>
-                            Terkunci (Overdue)
-                        </span>
                     @else
                         <a href="{{ route('perkara.edit', $perkara->id) }}"
                             class="inline-flex items-center justify-center rounded-lg text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 bg-amber-50 border border-amber-300 text-amber-900 shadow-2xs hover:bg-amber-100 h-9 px-3.5 py-2 transition-colors"
@@ -63,20 +52,20 @@
         </div>
 
         @if($perkara->isKoordinasiAwalOverdue())
-            <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-4 shadow-2xs">
+            <div class="rounded-xl border border-amber-200 bg-amber-50/80 p-4 shadow-2xs">
                 <div class="flex items-start gap-3">
-                    <div class="rounded-lg bg-rose-100 p-2 text-rose-600">
+                    <div class="rounded-lg bg-amber-100 p-2 text-amber-700">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
                         </svg>
                     </div>
                     <div class="flex-1">
-                        <h4 class="text-sm font-bold text-rose-900">Perkara Terkunci (Koordinasi Awal Overdue)</h4>
-                        <p class="mt-0.5 text-xs text-rose-700">
-                            Batas waktu SLA 3 hari untuk tahap Koordinasi Awal telah terlampaui. Data perkara serta pencatatan
-                            perkembangan telah dikunci secara otomatis oleh sistem demi menjaga integritas riwayat dan kepatuhan
-                            SOP penanganan perkara.
+                        <h4 class="text-sm font-bold text-amber-900">Catatan Teguran Koordinasi Awal (Overdue &gt; 3 Hari)</h4>
+                        <p class="mt-0.5 text-xs text-amber-800">
+                            Batas waktu SLA 3 hari untuk tahap Koordinasi Awal telah terlewati sehingga sistem mencatat tindak lanjut
+                            administrasi (SOP Form-1B &amp; Form-1C). Perkara tetap dapat ditindaklanjuti ke tahap berikutnya melalui
+                            Catat Perkembangan maupun aplikasi Jaksa.
                         </p>
                     </div>
                 </div>
@@ -166,10 +155,6 @@
                                     @if($perkara->isSelesai())
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-300">
                                             Tidak Ditunjuk (SPDP Dikembalikan / Selesai)
-                                        </span>
-                                    @elseif($perkara->isKoordinasiAwalOverdue())
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-300">
-                                            Belum Ditunjuk (Terkunci - Koordinasi Overdue)
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300">
@@ -445,16 +430,7 @@
                 <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
                     <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
                         <h4 class="font-medium text-gray-900">Catat Perkembangan</h4>
-                        @if($perkara->isKoordinasiAwalOverdue())
-                            <span
-                                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                <svg class="w-3.5 h-3.5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
-                                </svg>
-                                Terkunci (Overdue)
-                            </span>
-                        @elseif(str_contains($perkara->status_saat_ini, 'FORM-3') || str_contains($perkara->status_saat_ini, 'P-20') || str_contains($perkara->status_saat_ini, 'FORM-7'))
+                        @if(str_contains($perkara->status_saat_ini, 'FORM-3') || str_contains($perkara->status_saat_ini, 'P-20') || str_contains($perkara->status_saat_ini, 'FORM-7'))
                             <span
                                 class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                                 SPDP Dikembalikan
@@ -464,35 +440,15 @@
                                 class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
                                 Tahap II Selesai
                             </span>
+                        @elseif($perkara->isKoordinasiAwalOverdue())
+                            <span
+                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                Teguran Form-1B/1C
+                            </span>
                         @endif
                     </div>
                     <div class="p-6">
-                        @if($perkara->isKoordinasiAwalOverdue())
-                            <div
-                                class="rounded-xl bg-gradient-to-br from-rose-50/80 via-rose-50/50 to-red-50/30 border border-rose-200 p-5 text-center shadow-2xs">
-                                <div
-                                    class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 shadow-2xs border border-rose-200">
-                                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                            d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
-                                    </svg>
-                                </div>
-                                <h5 class="text-sm font-bold text-rose-900 mb-1.5">Pencatatan Perkembangan Dinonaktifkan</h5>
-                                <p class="text-xs text-rose-700 leading-relaxed max-w-sm mx-auto mb-3">
-                                    Perkara pada tahap <strong>Koordinasi Awal</strong> telah melewati batas waktu SLA 3 hari
-                                    (Overdue). Aksi perkembangan telah dikunci oleh sistem sesuai SOP Kejaksaan.
-                                </p>
-                                <div
-                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-rose-200 text-xs font-medium text-rose-800 shadow-2xs">
-                                    <svg class="w-3.5 h-3.5 text-rose-600" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                    Status: Overdue / Tindak Lanjut Form-1B & Form-1C
-                                </div>
-                            </div>
-                        @elseif(count($availableActions) > 0)
+                        @if(count($availableActions) > 0)
                             <p class="text-sm text-gray-500 mb-4">Pilih aksi selanjutnya sesuai alur perkara:</p>
 
                             <form action="{{ route('perkara.catatPerkembangan', $perkara->id) }}" method="POST"

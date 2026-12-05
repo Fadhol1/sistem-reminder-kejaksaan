@@ -501,7 +501,7 @@ class PerkaraApiTest extends TestCase
         $response->assertSee('Tambah Penyidik');
     }
 
-    public function test_pidum_cannot_view_edit_page_when_koordinasi_awal_is_overdue(): void
+    public function test_pidum_can_view_edit_page_when_koordinasi_awal_is_overdue(): void
     {
         $jaksa = \App\Models\User::factory()->create(['role' => 'jaksa']);
 
@@ -517,10 +517,10 @@ class PerkaraApiTest extends TestCase
 
         $response = $this->get(route('perkara.edit', $perkara->id));
 
-        $response->assertStatus(403);
+        $response->assertStatus(200);
     }
 
-    public function test_pidum_cannot_update_perkara_when_koordinasi_awal_is_overdue(): void
+    public function test_pidum_can_update_perkara_when_koordinasi_awal_is_overdue(): void
     {
         $jaksa = \App\Models\User::factory()->create(['role' => 'jaksa']);
 
@@ -547,7 +547,7 @@ class PerkaraApiTest extends TestCase
         ]);
 
         $payload = [
-            'nomor_perkara' => 'BP/OVERDUE/UPDATE/02-HACK',
+            'nomor_perkara' => 'BP/OVERDUE/UPDATE/02-UPDATED',
             'penyidiks'     => [['nama' => 'Penyidik Baru']],
             'jaksas'        => [$jaksa->id],
             'tersangkas'    => [['nama' => 'Tersangka Baru']],
@@ -555,17 +555,17 @@ class PerkaraApiTest extends TestCase
 
         $response = $this->put(route('perkara.update', $perkara->id), $payload);
 
-        $response->assertStatus(403);
+        $response->assertRedirect(route('perkara.show', $perkara->id));
 
-        // Verify database is NOT updated
+        // Verify database IS updated cleanly
         $this->assertDatabaseHas('perkaras', [
             'id'            => $perkara->id,
-            'nomor_perkara' => 'BP/OVERDUE/UPDATE/02',
-            'penyidik'      => 'Penyidik Asli',
+            'nomor_perkara' => 'BP/OVERDUE/UPDATE/02-UPDATED',
+            'penyidik'      => 'Penyidik Baru',
         ]);
     }
 
-    public function test_api_store_timeline_rejects_update_when_koordinasi_awal_is_overdue(): void
+    public function test_api_store_timeline_allows_update_when_koordinasi_awal_is_overdue(): void
     {
         $perkara = Perkara::create([
             'nomor_perkara'   => 'BP/API/OVERDUE/03',
@@ -584,10 +584,10 @@ class PerkaraApiTest extends TestCase
             'update_status_perkara' => true,
         ]);
 
-        $response->assertStatus(403);
+        $response->assertStatus(201);
     }
 
-    public function test_catat_perkembangan_is_rejected_when_koordinasi_awal_is_overdue(): void
+    public function test_catat_perkembangan_succeeds_when_koordinasi_awal_is_overdue(): void
     {
         $perkara = Perkara::create([
             'nomor_perkara'   => 'BP/OVERDUE/CATAT/01',
@@ -603,11 +603,12 @@ class PerkaraApiTest extends TestCase
             'tanggal'   => '2026-10-29',
         ]);
 
-        $response->assertRedirect();
-        $response->assertSessionHas('error');
+        $response->assertRedirect(route('perkara.show', $perkara->id));
+        $response->assertSessionHas('success');
+        $this->assertEquals('Monitoring Penyidikan', $perkara->fresh()->tahap_saat_ini);
     }
 
-    public function test_perkara_show_displays_catat_perkembangan_disabled_when_overdue(): void
+    public function test_perkara_show_displays_teguran_note_and_active_catat_perkembangan_when_overdue(): void
     {
         $jaksa = \App\Models\User::factory()->create(['role' => 'jaksa']);
 
@@ -633,12 +634,13 @@ class PerkaraApiTest extends TestCase
         $response = $this->get(route('perkara.show', $perkara->id));
 
         $response->assertStatus(200);
-        $response->assertSee('Pencatatan Perkembangan Dinonaktifkan');
-        $response->assertSee('Terkunci (Overdue)');
-        $response->assertDontSee('Simpan Perkembangan');
+        $response->assertSee('Catatan Teguran Koordinasi Awal');
+        $response->assertSee('Teguran Form-1B/1C');
+        $response->assertSee('Simpan Perkembangan');
+        $response->assertDontSee('Pencatatan Perkembangan Dinonaktifkan');
     }
 
-    public function test_workflow_service_get_available_actions_returns_empty_when_koordinasi_awal_is_overdue(): void
+    public function test_workflow_service_get_available_actions_allows_continue_when_koordinasi_awal_is_overdue(): void
     {
         $perkara = Perkara::create([
             'nomor_perkara'   => 'BP/WORKFLOW/OVERDUE/03',
@@ -650,7 +652,8 @@ class PerkaraApiTest extends TestCase
         ]);
 
         $actions = \App\Services\PerkaraWorkflowService::getAvailableActions($perkara);
-        $this->assertEmpty($actions);
+        $this->assertNotEmpty($actions);
+        $this->assertEquals('koordinasi_selesai', $actions[0]['id']);
     }
 
     public function test_reminder_and_perkara_dates_are_serialized_as_ymd_without_timezone_day_shift(): void
@@ -735,7 +738,7 @@ class PerkaraApiTest extends TestCase
         $responseForm3->assertSee('Pencatatan Perkembangan Dinonaktifkan');
         $responseForm3->assertDontSee('Simpan Perkembangan');
 
-        // 3. Kasus Melewati Jatuh Tempo (Overdue) -> Catat perkembangan MATI / Terkunci
+        // 3. Kasus Melewati Jatuh Tempo (Overdue) di Koordinasi Awal -> Tetap bisa lanjut (hanya catatan teguran)
         $perkaraOverdue = Perkara::create([
             'nomor_perkara'   => 'BP/OVERDUE/01',
             'penyidik'        => 'Penyidik Polres',
@@ -754,14 +757,16 @@ class PerkaraApiTest extends TestCase
         ]);
 
         $this->assertTrue($perkaraOverdue->isKoordinasiAwalOverdue());
+        $this->assertFalse($perkaraOverdue->isTerkunci());
         $actionsOverdue = \App\Services\PerkaraWorkflowService::getAvailableActions($perkaraOverdue);
-        $this->assertEmpty($actionsOverdue);
+        $this->assertNotEmpty($actionsOverdue);
+        $this->assertEquals('koordinasi_selesai', $actionsOverdue[0]['id']);
 
         $responseOverdue = $this->actingAs($pidum)->get(route('perkara.show', $perkaraOverdue->id));
         $responseOverdue->assertStatus(200);
-        $responseOverdue->assertSee('Terkunci (Overdue)');
-        $responseOverdue->assertSee('Pencatatan Perkembangan Dinonaktifkan');
-        $responseOverdue->assertDontSee('Simpan Perkembangan');
+        $responseOverdue->assertSee('Catatan Teguran Koordinasi Awal');
+        $responseOverdue->assertSee('Simpan Perkembangan');
+        $responseOverdue->assertDontSee('Pencatatan Perkembangan Dinonaktifkan');
     }
 
     public function test_perkara_tanpa_jaksa_best_practice_when_overdue_and_selesai(): void
@@ -810,7 +815,8 @@ class PerkaraApiTest extends TestCase
 
         $this->assertTrue($perkaraOverdue->isKoordinasiAwalOverdue());
         $this->assertTrue($perkaraOverdue->isTanpaJaksa());
-        $this->assertFalse(Perkara::butuhPenugasanJaksa()->where('id', $perkaraOverdue->id)->exists());
+        $this->assertFalse($perkaraOverdue->isTerkunci());
+        $this->assertTrue(Perkara::butuhPenugasanJaksa()->where('id', $perkaraOverdue->id)->exists());
 
         // 3. Perkara tanpa jaksa yang MASIH AKTIF & BELUM OVERDUE (Harus memicu Atensi)
         $perkaraAktif = Perkara::create([
@@ -836,23 +842,22 @@ class PerkaraApiTest extends TestCase
         $this->assertTrue($perkaraAktif->isTanpaJaksa());
         $this->assertTrue(Perkara::butuhPenugasanJaksa()->where('id', $perkaraAktif->id)->exists());
 
-        // A. Cek Dashboard: Hanya 1 perkara aktif yang dihitung
+        // A. Cek Dashboard: 2 perkara aktif/overdue yang belum punya Jaksa dihitung
         $responseDashboard = $this->actingAs($pidum)->get(route('dashboard'));
         $responseDashboard->assertStatus(200);
-        $responseDashboard->assertSee('Atensi Penugasan: Ada 1 Perkara Belum Ditunjuk Jaksa (P-16)');
+        $responseDashboard->assertSee('Atensi Penugasan: Ada 2 Perkara Belum Ditunjuk Jaksa (P-16)');
 
-        // B. Cek Perkara Index: Banner hanya menghitung 1 perkara aktif
+        // B. Cek Perkara Index: Banner menghitung 2 perkara belum ada Jaksa (FORM-3 tetap dikecualikan)
         $responseIndex = $this->actingAs($pidum)->get(route('perkara.index'));
         $responseIndex->assertStatus(200);
-        $responseIndex->assertSee('Atensi Penugasan: Ada 1 Perkara Belum Ditunjuk Jaksa (P-16)');
+        $responseIndex->assertSee('Atensi Penugasan: Ada 2 Perkara Belum Ditunjuk Jaksa (P-16)');
 
         // Periksa tampilan baris di tabel:
         // - Perkara FORM-3: badge netral, tanpa link + Tugaskan
         $responseIndex->assertSee('Tidak Ditunjuk (SPDP Dikembalikan)');
-        // - Perkara Overdue: badge rose terkunci, tanpa link + Tugaskan
-        $responseIndex->assertSee('Belum Ditunjuk (Terkunci - Overdue)');
-        // - Perkara Aktif: badge kuning P-16 dan tombol + Tugaskan
+        // - Perkara Aktif & Overdue: tetap dapat ditugaskan P-16
         $responseIndex->assertSee('Belum Ditunjuk (P-16)');
+        $responseIndex->assertDontSee('Belum Ditunjuk (Terkunci - Overdue)');
 
         // C. Cek Perkara Show untuk FORM-3 (Selesai/Arsip):
         $responseShowForm3 = $this->actingAs($pidum)->get(route('perkara.show', $perkaraForm3->id));
@@ -873,16 +878,16 @@ class PerkaraApiTest extends TestCase
         ]);
         $responseUpdateForm3->assertStatus(403);
 
-        // E. Cek Perkara Show untuk Overdue:
+        // E. Cek Perkara Show untuk Overdue: tetap ada teguran Form-1B/1C tetapi tetap bisa Tugaskan Jaksa & Edit
         $responseShowOverdue = $this->actingAs($pidum)->get(route('perkara.show', $perkaraOverdue->id));
         $responseShowOverdue->assertStatus(200);
-        $responseShowOverdue->assertSee('Belum Ditunjuk (Terkunci - Koordinasi Overdue)');
-        $responseShowOverdue->assertSee('Terkunci (Overdue)');
-        $responseShowOverdue->assertDontSee('+ Tugaskan Jaksa');
+        $responseShowOverdue->assertSee('Catatan Teguran Koordinasi Awal');
+        $responseShowOverdue->assertSee('+ Tugaskan Jaksa');
+        $responseShowOverdue->assertSee('Edit Perkara');
 
-        // F. Cek Proteksi Edit untuk Overdue:
+        // F. Cek Akses Edit untuk Overdue: sekarang diperbolehkan (200 OK)
         $responseEditOverdue = $this->actingAs($pidum)->get(route('perkara.edit', $perkaraOverdue->id));
-        $responseEditOverdue->assertStatus(403);
+        $responseEditOverdue->assertStatus(200);
 
         // G. Cek Perkara Show untuk Aktif:
         $responseShowAktif = $this->actingAs($pidum)->get(route('perkara.show', $perkaraAktif->id));
@@ -905,6 +910,19 @@ class PerkaraApiTest extends TestCase
 
         $perkaraAktif->refresh();
         $this->assertFalse($perkaraAktif->isTanpaJaksa());
+        $this->assertEquals(1, Perkara::butuhPenugasanJaksa()->count());
+
+        // I. Admin PIDUM juga tetap dapat menugaskan jaksa pada perkara Koordinasi Awal yang overdue:
+        $responseUpdateOverdue = $this->actingAs($pidum)->put(route('perkara.update', $perkaraOverdue->id), [
+            'nomor_perkara' => $perkaraOverdue->nomor_perkara,
+            'penyidiks'     => [['nama' => 'Penyidik Polsek']],
+            'tersangkas'    => [['nama' => 'Tersangka Overdue']],
+            'jaksas'        => [$jaksa->id],
+        ]);
+        $responseUpdateOverdue->assertRedirect(route('perkara.show', $perkaraOverdue->id));
+
+        $perkaraOverdue->refresh();
+        $this->assertFalse($perkaraOverdue->isTanpaJaksa());
         $this->assertEquals(0, Perkara::butuhPenugasanJaksa()->count());
     }
 }

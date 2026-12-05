@@ -89,9 +89,23 @@ class User extends Authenticatable
         return $this->role === 'pidum';
     }
 
+    public function isKasiPidum(): bool
+    {
+        return $this->role === 'kasipidum';
+    }
+
     public function isJaksa(): bool
     {
         return $this->role === 'jaksa';
+    }
+
+    /**
+     * Role dengan hak monitoring seluruh perkara (Admin Pidum & Kasi Pidum).
+     * Kasi Pidum tetap read-only terhadap mutasi data dan aksi tahapan.
+     */
+    public function canMonitorAllPerkara(): bool
+    {
+        return $this->isPidum() || $this->isKasiPidum();
     }
 
     /**

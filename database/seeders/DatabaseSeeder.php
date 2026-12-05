@@ -24,7 +24,18 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 2. Akun Jaksa Peneliti (Contoh)
+        // 2. Akun Kasi PIDUM (Monitoring / Read-Only)
+        User::firstOrCreate(
+            ['email' => 'kasipidum@kejaksaan.go.id'],
+            [
+                'name' => 'Kasi PIDUM',
+                'password' => Hash::make('password123'),
+                'role' => 'kasipidum',
+                'jabatan' => 'Kepala Seksi Tindak Pidana Umum',
+            ]
+        );
+
+        // 3. Akun Jaksa Peneliti (Contoh)
         User::firstOrCreate(
             ['email' => 'jaksa@kejaksaan.go.id'],
             [
@@ -35,7 +46,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 3. Seeder Berita Awal
+        // 4. Seeder Berita Awal
         $this->call(BeritaSeeder::class);
     }
 }

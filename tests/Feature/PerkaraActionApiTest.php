@@ -477,30 +477,34 @@ class PerkaraActionApiTest extends TestCase
             ->assertJson(['success' => false]);
     }
 
-    public function test_api_actions_rejected_when_koordinasi_awal_is_overdue(): void
+    public function test_api_actions_remain_available_when_koordinasi_awal_is_overdue(): void
     {
         Sanctum::actingAs($this->jaksaAssigned);
 
-        // Tandai perkara menjadi overdue
+        // Tandai perkara menjadi overdue (Form-1B & Form-1C tercetak sebagai teguran administrasi)
         $this->perkara->status_saat_ini = 'Overdue / Tindak Lanjut SOP Form-1B & Form-1C';
         $this->perkara->save();
 
-        // GET available-actions -> 403 Forbidden
+        // GET available-actions -> 200 OK & tetap dapat dilanjutkan ke Monitoring Penyidikan
         $responseAvailable = $this->getJson("/api/perkara/{$this->perkara->id}/available-actions");
-        $responseAvailable->assertStatus(403)
+        $responseAvailable->assertStatus(200)
             ->assertJson([
-                'success' => false,
-                'can_execute' => false,
-            ]);
+                'success' => true,
+                'can_execute' => true,
+            ])
+            ->assertJsonPath('data.0.id', 'koordinasi_selesai');
 
-        // POST actions -> 403 Forbidden
+        // POST actions -> 200 OK & berhasil lanjut ke tahap Monitoring Penyidikan
         $responseProcess = $this->postJson("/api/perkara/{$this->perkara->id}/actions", [
             'action_id' => 'koordinasi_selesai',
         ]);
-        $responseProcess->assertStatus(403)
+        $responseProcess->assertStatus(200)
             ->assertJson([
-                'success' => false,
+                'success' => true,
             ]);
+
+        $this->perkara->refresh();
+        $this->assertEquals(PerkaraWorkflowService::TAHAP_MONITORING, $this->perkara->tahap_saat_ini);
     }
     /**
      * 14. Tahap P-19 hanya menyediakan tombol 'terima_pemenuhan_p19' (tombol p20 dihilangkan karena otomatis).
