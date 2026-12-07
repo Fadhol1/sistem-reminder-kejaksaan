@@ -41,3 +41,7 @@ rclone.conf
 *.apk
 /storage/download/*
 !/storage/download/.gitkeep
+
+# Local presentation & dummy testing files (excluded for security & cleanliness)
+*.pptx
+database/seeders/PerkaraTesting50Seeder.php

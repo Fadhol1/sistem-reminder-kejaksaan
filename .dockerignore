@@ -22,4 +22,6 @@ public/storage
 storage/download/*.apk
 *.apk
 *.md
+*.pptx
+database/seeders/PerkaraTesting50Seeder.php
 
