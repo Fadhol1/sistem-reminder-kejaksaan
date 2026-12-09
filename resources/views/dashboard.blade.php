@@ -16,7 +16,7 @@
                     <span>Sistem Pengawasan Tenggat Waktu Pidum</span>
                 </div>
                 <h3 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Selamat datang, {{ auth()->user()->name }}</h3>
-                <p class="text-sm text-red-100/90 mt-1 max-w-xl">Ringkasan berkas perkara dan reminder batas waktu (SLA) yang memerlukan koordinasi tindak lanjut Anda hari ini.</p>
+                <p class="text-sm text-red-100/90 mt-1 max-w-xl">Ringkasan berkas perkara dan pengingat batas waktu yang memerlukan koordinasi tindak lanjut Anda hari ini.</p>
             </div>
             @if(auth()->user()->isPidum())
             <a href="{{ route('perkara.create') }}" class="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#450a0a] font-bold text-sm px-4 py-2.5 shadow-2xs transition-colors shrink-0">
@@ -78,7 +78,7 @@
 
         <div class="bg-white border border-rose-200 rounded-xl p-4 shadow-2xs">
             <div class="flex items-center justify-between">
-                <p class="text-xs font-medium text-rose-700 uppercase tracking-wider">Overdue / Lewat SLA</p>
+                <p class="text-xs font-medium text-rose-700 uppercase tracking-wider">Lewat Batas Waktu</p>
                 @if($reminderOverdue > 0)
                     <span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Aksi Segera</span>
                 @endif
@@ -93,7 +93,7 @@
         <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-rose-600"></span>
-                <h4 class="font-bold text-gray-900 text-sm">Daftar Deadline Mendesak & Overdue</h4>
+                <h4 class="font-bold text-gray-900 text-sm">Daftar Tenggat Mendesak & Lewat Batas Waktu</h4>
             </div>
             <a href="{{ route('reminders.index') }}" class="text-xs font-semibold text-red-700 hover:text-red-900 hover:underline">
                 Lihat Semua Reminder →
@@ -135,14 +135,14 @@
                             </div>
                         </td>
                         <td class="px-6 py-4">
-                            <div><span class="font-semibold text-gray-900">{{ $ur->jenis_reminder }}</span></div>
+                            <div><span class="font-semibold text-gray-900">{{ $ur->jenis_reminder_label }}</span></div>
                             <div class="mt-1">
                                 <span class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-bold 
                                         @if($ur->status_urgensi === 'H-3') bg-amber-100 text-amber-800 border border-amber-200
                                         @else bg-rose-100 text-rose-700 border border-rose-200 @endif
                                     ">
                                     <span class="w-1.5 h-1.5 rounded-full {{ $ur->status_urgensi === 'H-3' ? 'bg-amber-600' : 'bg-rose-600' }}"></span>
-                                    {{ $ur->status_urgensi }}
+                                    {{ $ur->status_urgensi_label }}
                                 </span>
                             </div>
                         </td>

@@ -61,9 +61,9 @@
                         </svg>
                     </div>
                     <div class="flex-1">
-                        <h4 class="text-sm font-bold text-amber-900">Catatan Teguran Koordinasi Awal (Overdue &gt; 3 Hari)</h4>
+                        <h4 class="text-sm font-bold text-amber-900">Catatan Teguran Koordinasi Awal (Lewat Batas Waktu &gt; 3 Hari)</h4>
                         <p class="mt-0.5 text-xs text-amber-800">
-                            Batas waktu SLA 3 hari untuk tahap Koordinasi Awal telah terlewati sehingga sistem mencatat tindak lanjut
+                            Batas waktu 3 hari untuk tahap Koordinasi Awal telah terlewati sehingga sistem mencatat tindak lanjut
                             administrasi (SOP Form-1B &amp; Form-1C). Perkara tetap dapat ditindaklanjuti ke tahap berikutnya melalui
                             Catat Perkembangan maupun aplikasi Jaksa.
                         </p>
@@ -252,7 +252,7 @@
                                             <div class="flex items-center gap-2">
                                                 <span
                                                     class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border {{ $tahapBg }}">
-                                                    {{ $timeline->tahap }}
+                                                    {{ $timeline->tahap_label }}
                                                 </span>
                                                 @if($isReverted)
                                                     <span
@@ -290,7 +290,7 @@
 
                                         <h5
                                             class="text-sm font-bold @if($isReverted) text-gray-400 line-through @else text-gray-900 @endif">
-                                            {{ $timeline->status_kegiatan }}
+                                            {{ $timeline->status_kegiatan_label }}
                                         </h5>
 
                                         @if($timeline->catatan)
@@ -340,11 +340,11 @@
                         <div>
                             <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Tahap</p>
                             <span
-                                class="inline-block rounded-md bg-red-50 px-2.5 py-1 text-sm font-semibold text-red-800 ring-1 ring-inset ring-red-700/20">{{ $perkara->tahap_saat_ini }}</span>
+                                class="inline-block rounded-md bg-red-50 px-2.5 py-1 text-sm font-semibold text-red-800 ring-1 ring-inset ring-red-700/20">{{ $perkara->tahap_saat_ini_label }}</span>
                         </div>
                         <div>
                             <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Status</p>
-                            <p class="font-semibold text-gray-900">{{ $perkara->status_saat_ini }}</p>
+                            <p class="font-semibold text-gray-900">{{ $perkara->status_saat_ini_label }}</p>
                         </div>
 
                         @if(str_contains($perkara->status_saat_ini, 'FORM-3'))
@@ -355,7 +355,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round"
                                             d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
-                                    Alur Monitoring Selesai (Arsip)
+                                    SPDP Dikembalikan (FORM-3 / Arsip)
                                 </p>
                                 <p class="mt-1 text-slate-600">Berkas SPDP telah dikembalikan kepada Penyidik dan administrasi
                                     perkara disimpan ke arsip. Seluruh jadwal reminder dinonaktifkan.</p>
@@ -405,19 +405,19 @@
 
                         @if($perkara->activeReminders->count() > 0)
                             <div class="pt-4 border-t border-gray-100 mt-4">
-                                <p class="text-xs text-gray-500 uppercase tracking-wide mb-2">Reminder Aktif (Deadline)</p>
+                                <p class="text-xs text-gray-500 uppercase tracking-wide mb-2">Pengingat Batas Waktu Aktif</p>
                                 @foreach($perkara->activeReminders as $reminder)
                                     <div class="bg-gray-50 rounded p-3 mb-2 border-l-4 
                                                                         @if($reminder->status_urgensi === 'Aman') border-green-400 
                                                                         @elseif($reminder->status_urgensi === 'H-3') border-amber-400
                                                                         @else border-red-500 @endif">
-                                        <p class="text-xs font-semibold text-gray-900">{{ $reminder->jenis_reminder }}</p>
-                                        <p class="text-xs text-gray-600 mt-1">Due: {{ $reminder->deadline->format('d M Y') }}</p>
+                                        <p class="text-xs font-semibold text-gray-900">{{ $reminder->jenis_reminder_label }}</p>
+                                        <p class="text-xs text-gray-600 mt-1">Batas Waktu: {{ $reminder->deadline->format('d M Y') }}</p>
                                         <p class="text-[10px] uppercase font-bold mt-1 
                                                                             @if($reminder->status_urgensi === 'Aman') text-green-600 
                                                                             @elseif($reminder->status_urgensi === 'H-3') text-amber-600
                                                                             @else text-red-600 @endif">
-                                            {{ $reminder->status_urgensi }}
+                                            {{ $reminder->status_urgensi_label }}
                                         </p>
                                     </div>
                                 @endforeach
@@ -500,7 +500,7 @@
                                 </p>
                                 <div
                                     class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-slate-200 text-xs font-medium text-slate-700 shadow-2xs">
-                                    Status: {{ $perkara->status_saat_ini }}
+                                    Status: {{ $perkara->status_saat_ini_label }}
                                 </div>
                             </div>
                         @elseif($perkara->status_saat_ini === 'Tahap II Selesai')
@@ -564,7 +564,7 @@
                             $perkara->status_saat_ini === 'Tahap II Selesai';
                         $devActiveReminder = $perkara->activeReminders->first();
                     @endphp
-                    <!-- Dev / Sandbox SLA Simulator Card (Collapsible) -->
+                    <!-- Dev / Sandbox Simulator Card (Collapsible) -->
                     <details class="group bg-white rounded-xl border border-amber-300 shadow-2xs overflow-hidden">
                         <summary
                             class="px-5 py-3.5 bg-amber-50/80 border-b border-amber-200 flex items-center justify-between cursor-pointer select-none hover:bg-amber-100/70 transition-colors list-none">
@@ -572,7 +572,7 @@
                                 <span
                                     class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-600 text-white tracking-wider uppercase">DEV
                                     TOOL</span>
-                                <h4 class="font-bold text-xs sm:text-sm text-amber-950">Simulator Waktu & SLA Engine</h4>
+                                <h4 class="font-bold text-xs sm:text-sm text-amber-950">Simulator Batas Waktu & Otomasi</h4>
                             </div>
                             <div class="flex items-center gap-2">
                                 <span
@@ -585,19 +585,19 @@
                         </summary>
 
                         <div class="p-5 space-y-4 bg-gradient-to-br from-amber-50/40 via-white to-orange-50/30">
-                            <!-- Contextual SLA Target Info -->
+                            <!-- Contextual Target Info -->
                             @if($perkara->tahap_saat_ini === \App\Services\PerkaraWorkflowService::TAHAP_P19)
                                 <div
                                     class="p-3 bg-orange-100/70 border border-orange-200 rounded-lg text-xs text-orange-950 space-y-1">
                                     <div class="flex items-center gap-1.5 font-bold text-orange-900">
                                         <span
                                             class="px-1.5 py-0.5 bg-orange-600 text-white rounded text-[10px] uppercase font-bold tracking-wider">Uji
-                                            SLA 14 Hari P-19</span>
+                                            Batas 14 Hari P-19</span>
                                         <span>Pemenuhan Petunjuk Jaksa</span>
                                     </div>
                                     <p class="text-orange-900/90 leading-relaxed text-[11px]">
                                         Penyidik wajib memenuhi petunjuk jaksa maksimal 14 hari. Jika melewati batas waktu (>14
-                                        hari), <strong>SLA Engine otomatis menerbitkan P-20</strong> (Pengembalian SPDP),
+                                        hari), <strong>sistem otomatis menerbitkan P-20</strong> (Pengembalian SPDP),
                                         mengarsipkan perkara, dan menutup seluruh reminder.
                                     </p>
                                 </div>
@@ -607,12 +607,12 @@
                                     <div class="flex items-center gap-1.5 font-bold text-emerald-900">
                                         <span
                                             class="px-1.5 py-0.5 bg-emerald-600 text-white rounded text-[10px] uppercase font-bold tracking-wider">Uji
-                                            SLA 14 Hari P-21</span>
+                                            Batas 14 Hari P-21</span>
                                         <span>Penyerahan Tanggung Jawab Tahap II</span>
                                     </div>
                                     <p class="text-emerald-900/90 leading-relaxed text-[11px]">
                                         Penyidik wajib menyerahkan Tersangka & Barang Bukti maksimal 14 hari pasca P-21. Jika
-                                        melewati batas waktu (>14 hari), <strong>SLA Engine otomatis menerbitkan SOP FORM-7</strong>
+                                        melewati batas waktu (>14 hari), <strong>sistem otomatis menerbitkan SOP FORM-7</strong>
                                         (Pengembalian Berkas & SPDP ke Penyidik), mengarsipkan perkara, dan menutup seluruh
                                         reminder.
                                     </p>
@@ -623,8 +623,8 @@
                                     <div class="flex items-center gap-1.5 font-bold text-amber-900">
                                         <span
                                             class="px-1.5 py-0.5 bg-amber-600 text-white rounded text-[10px] uppercase font-bold tracking-wider">Uji
-                                            SLA Siklus 30 Hari</span>
-                                        <span>Monitoring Penyidikan</span>
+                                            Siklus 30 Hari</span>
+                                        <span>Menunggu Berkas Tahap I</span>
                                     </div>
                                     <p class="text-amber-900/90 leading-relaxed text-[11px]">
                                         SPDP > 30 hari tanpa berkas ➔ <strong>P-17</strong> ➔ > 30 hari ➔ <strong>SOP
@@ -636,7 +636,7 @@
                                     <div class="flex items-center gap-1.5 font-bold text-blue-900">
                                         <span
                                             class="px-1.5 py-0.5 bg-blue-600 text-white rounded text-[10px] uppercase font-bold tracking-wider">Uji
-                                            SLA 3 Hari</span>
+                                            Batas 3 Hari</span>
                                         <span>Koordinasi Awal</span>
                                     </div>
                                     <p class="text-blue-900/90 leading-relaxed text-[11px]">
@@ -687,14 +687,14 @@
                                         </button>
                                     </form>
 
-                                    <!-- Mode: Overdue & Auto-Transition -->
+                                    <!-- Mode: Lewat Batas Waktu & Auto-Transition -->
                                     <form action="{{ route('perkara.devSimulate', $perkara->id) }}" method="POST"
                                         class="sm:col-span-2">
                                         @csrf
                                         <input type="hidden" name="mode" value="set_overdue">
                                         <button type="submit"
                                             class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-xs font-bold bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 text-white shadow-sm transition-all"
-                                            title="Ubah deadline menjadi kemarin dan eksekusi SLA Engine">
+                                            title="Ubah batas waktu menjadi kemarin dan jalankan evaluasi otomatis">
                                             <svg class="w-4 h-4 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                                                 stroke-width="2">
                                                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -707,7 +707,7 @@
                                             @elseif($perkara->tahap_saat_ini === \App\Services\PerkaraWorkflowService::TAHAP_MONITORING)
                                                 <span>Simulasikan >30 Hari ➔ Eksekusi Alur Otomatis</span>
                                             @else
-                                                <span>Set Overdue & Eksekusi Alur Otomatis</span>
+                                                <span>Set Lewat Batas Waktu & Eksekusi Alur Otomatis</span>
                                             @endif
                                         </button>
                                     </form>
@@ -745,7 +745,7 @@
                                             <path stroke-linecap="round" stroke-linejoin="round"
                                                 d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                                         </svg>
-                                        <span>Paksa Evaluasi SLA Engine Sekarang</span>
+                                        <span>Evaluasi Batas Waktu Otomatis Sekarang</span>
                                     </button>
                                 </form>
                             </div>
@@ -762,7 +762,7 @@
                                         <input type="hidden" name="target_tahap" value="P-19">
                                         <button type="submit"
                                             class="w-full px-2 py-1.5 rounded text-[11px] font-semibold bg-white hover:bg-orange-50 text-orange-800 border border-orange-300 shadow-2xs transition-colors"
-                                            title="Set perkara ke Tahap P-19 untuk menguji SLA 14 Hari & P-20">
+                                            title="Set perkara ke Tahap P-19 untuk menguji batas waktu 14 Hari & P-20">
                                             Set Tahap P-19 (14h)
                                         </button>
                                     </form>
@@ -773,7 +773,7 @@
                                         <input type="hidden" name="target_tahap" value="P-21">
                                         <button type="submit"
                                             class="w-full px-2 py-1.5 rounded text-[11px] font-semibold bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs transition-colors"
-                                            title="Set perkara ke Tahap P-21 untuk menguji SLA 14 Hari & FORM-7">
+                                            title="Set perkara ke Tahap P-21 untuk menguji batas waktu 14 Hari & FORM-7">
                                             Set Tahap P-21 (14h)
                                         </button>
                                     </form>
@@ -784,8 +784,8 @@
                                         <input type="hidden" name="target_tahap" value="Monitoring">
                                         <button type="submit"
                                             class="w-full px-2 py-1.5 rounded text-[11px] font-semibold bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs transition-colors"
-                                            title="Set perkara ke Monitoring Penyidikan untuk menguji siklus 30 Hari">
-                                            Set Monitoring (30h)
+                                            title="Set perkara ke Menunggu Berkas Tahap I untuk menguji siklus 30 Hari">
+                                            Set Tahap I (30h)
                                         </button>
                                     </form>
                                 </div>

@@ -15,7 +15,7 @@
                 </span>
                 <div>
                     <h2 class="text-2xl font-bold text-gray-900 tracking-tight">Kronologis & Log Aktivitas (Timeline)</h2>
-                    <p class="text-sm text-gray-500">Audit trail pergerakan perkara, pergantian tahapan, dan eksekusi otomatis SLA.</p>
+                    <p class="text-sm text-gray-500">Audit trail pergerakan perkara, pergantian tahapan, dan eksekusi otomatis batas waktu.</p>
                 </div>
             </div>
         </div>
@@ -58,10 +58,10 @@
             </div>
         </div>
 
-        <!-- Card 3: Otomasi SLA Sistem -->
+        <!-- Card 3: Otomasi Sistem -->
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs flex items-center justify-between">
             <div>
-                <p class="text-xs font-medium text-purple-700 uppercase tracking-wider">Otomasi SLA Sistem</p>
+                <p class="text-xs font-medium text-purple-700 uppercase tracking-wider">Otomasi Sistem</p>
                 <h3 class="text-2xl font-bold text-gray-900 mt-0.5">{{ number_format($stats['oleh_sistem'] ?? 0) }}</h3>
                 <p class="text-[11px] text-gray-400 mt-0.5">Auto Form-1B/1C, P-17, dll.</p>
             </div>
@@ -113,7 +113,7 @@
                         <option value="">Semua Tahap</option>
                         @foreach($tahapList as $tahap)
                             <option value="{{ $tahap }}" {{ request('tahap') == $tahap ? 'selected' : '' }}>
-                                {{ $tahap }}
+                                {{ \App\Services\PerkaraWorkflowService::formatTahapLabel($tahap) }}
                             </option>
                         @endforeach
                     </select>
@@ -248,7 +248,7 @@
 
                                                 <!-- Tahap Badge -->
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider border {{ $tahapBg }}">
-                                                    {{ $log->tahap }}
+                                                    {{ $log->tahap_label }}
                                                 </span>
 
                                                 <!-- Actor Badge -->
@@ -257,7 +257,7 @@
                                                         <svg class="w-3 h-3 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                                                         </svg>
-                                                        Otomasi SLA Sistem
+                                                        Otomasi Sistem
                                                     </span>
                                                 @else
                                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-gray-200/70 text-gray-700">
@@ -289,7 +289,7 @@
                                                 @else
                                                     <span class="inline-block w-2 h-2 rounded-full bg-red-600"></span>
                                                 @endif
-                                                {{ $log->status_kegiatan }}
+                                                {{ $log->status_kegiatan_label }}
                                             </h4>
 
                                             <!-- Case Meta (Tersangka & Jaksa/Penyidik) -->

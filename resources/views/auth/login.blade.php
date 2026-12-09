@@ -6,7 +6,12 @@
     <div class="space-y-6">
         <!-- Logo & Identitas Resmi Kejaksaan RI -->
         <div class="flex items-center gap-3.5 pb-2">
-            <img src="{{ asset('images/logofixkejaksaan.svg') }}" alt="Logo Kejaksaan" class="w-16 h-16 object-contain">
+            <div class="flex items-center gap-2.5 shrink-0">
+                <img src="{{ asset('images/logofixkejaksaan.svg') }}" alt="Logo Kejaksaan"
+                    class="w-14 h-14 object-contain shrink-0">
+                <img src="{{ asset('images/logo_pidum.png') }}" alt="Logo PIDUM Kejaksaan"
+                    class="w-12 h-14 object-contain shrink-0">
+            </div>
 
             <div>
                 <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#881337] block">
@@ -30,7 +35,7 @@
             </div>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Selamat Datang Kembali</h2>
             <p class="text-sm text-slate-500 mt-1.5">
-                Silakan masukkan kredensial akun kedinasan Anda untuk memantau tahapan perkara dan reminder SLA.
+                Silakan masukkan kredensial akun kedinasan Anda untuk memantau tahapan perkara dan pengingat batas waktu.
             </p>
         </div>
 

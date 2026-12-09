@@ -94,19 +94,14 @@
         <div class="flex items-center justify-between px-5 h-16 border-b border-gray-200 bg-white shrink-0">
             <a href="{{ route('dashboard') }}" class="flex items-center gap-3 group">
                 <div
-                    class="w-10 h-10 rounded-xl bg-linear-to-br from-[#700d1a] via-[#881337] to-[#3a060d] flex items-center justify-center shadow-md shadow-red-950/20 text-white shrink-0 group-hover:scale-105 transition-transform duration-200 border border-amber-400/30">
-                    <svg class="w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-                        <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-                        <path d="M7 21h10" />
-                        <path d="M12 3v18" />
-                        <path d="M3 7h18" />
-                    </svg>
+                    class="w-10 h-11 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-200">
+                    <img src="{{ asset('images/logo_pidum.png') }}" alt="Logo PIDUM Kejaksaan"
+                        class="w-10 h-11 object-contain drop-shadow-xs">
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
-                        <span class="text-base font-extrabold text-gray-900 tracking-tight leading-none">SIPETA</span>
+                        <span
+                            class="text-base font-extrabold text-gray-900 tracking-tight leading-none">SIPETA</span>
                         <span
                             class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 uppercase tracking-wider">PIDUM</span>
                     </div>
@@ -189,7 +184,7 @@
             <div>
                 <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Audit & Log</p>
                 <div class="space-y-1">
-                    <!-- Timeline & SLA -->
+                    <!-- Timeline & Batas Waktu -->
                     <a href="{{ route('timelines.index') }}"
                         class="flex items-center px-3 py-2.5 rounded-lg text-sm transition-all duration-150 {{ request()->routeIs('timelines.*') ? 'bg-red-50 text-red-900 font-semibold border-l-4 border-[#881337]' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium' }}">
                         <div class="flex items-center gap-3 min-w-0">

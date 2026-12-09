@@ -32,6 +32,18 @@ class User extends Authenticatable
         'role',
         'jabatan',
         'foto_profil',
+        'is_active',
+        'deactivated_at',
+        'deactivated_reason',
+    ];
+
+    /**
+     * Default attribute values for newly instantiated models.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_active' => true,
     ];
 
     /**
@@ -54,6 +66,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
+            'deactivated_at' => 'datetime',
         ];
     }
 
@@ -106,6 +120,18 @@ class User extends Authenticatable
     public function canMonitorAllPerkara(): bool
     {
         return $this->isPidum() || $this->isKasiPidum();
+    }
+
+    /** 
+     * Helper method untuk mengecek apakah user aktif
+     */
+    public function isActive(): bool
+    {
+        return (bool) ($this->is_active ?? true);
+    }
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
     }
 
     /**

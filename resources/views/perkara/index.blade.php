@@ -118,12 +118,12 @@
                 </div>
             </div>
 
-            <!-- Card 3: Perkara Lewat SLA / Overdue -->
+            <!-- Card 3: Perkara Lewat Batas Waktu -->
             <div
                 class="bg-white p-4 rounded-xl border {{ ($stats['ada_overdue'] ?? 0) > 0 ? 'border-rose-300 bg-rose-50/20' : 'border-gray-200' }} shadow-2xs flex items-center justify-between">
                 <div>
                     <div class="flex items-center gap-1.5">
-                        <p class="text-xs font-medium text-rose-700 uppercase tracking-wider">SLA Overdue</p>
+                        <p class="text-xs font-medium text-rose-700 uppercase tracking-wider">Lewat Batas Waktu</p>
                         @if(($stats['ada_overdue'] ?? 0) > 0)
                             <span
                                 class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Butuh
@@ -189,7 +189,7 @@
                             <option value="">Semua Tahap</option>
                             @foreach($tahapList as $tahap)
                                 <option value="{{ $tahap }}" {{ request('tahap') == $tahap ? 'selected' : '' }}>
-                                    {{ $tahap }}
+                                    {{ \App\Services\PerkaraWorkflowService::formatTahapLabel($tahap) }}
                                 </option>
                             @endforeach
                         </select>
@@ -273,7 +273,7 @@
                                 </td>
 
                                 <!-- Kolom Tersangka -->
-                                <td class="px-6 py-4">
+                                <td class="px-6 py-4 ">
                                     @php
                                         $tersangkaList = $perkara->tersangkas;
                                         $firstNama = $tersangkaList->first()?->nama ?? '-';
@@ -363,24 +363,24 @@
                                 </td>
 
                                 <!-- Kolom Tahap -->
-                                <td class="px-6 py-4">
+                                <td class="px-6 py-4 text-center">
                                     <span
-                                        class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium border {{ $tahapBg }}">
-                                        {{ $perkara->tahap_saat_ini }}
+                                        class="inline-flex items-center px-2.5 text-center py-1 rounded-md text-xs font-medium border {{ $tahapBg }}">
+                                        {{ $perkara->tahap_saat_ini_label }}
                                     </span>
                                 </td>
 
-                                <!-- Kolom Status & Urgensi SLA -->
+                                <!-- Kolom Status & Urgensi Batas Waktu -->
                                 <td class="px-6 py-4">
                                     <div class="font-medium text-gray-900 text-xs sm:text-sm">
-                                        {{ $perkara->status_saat_ini }}
+                                        {{ $perkara->status_saat_ini_label }}
                                     </div>
                                     <div class="mt-1 flex items-center gap-1.5">
                                         @if($hasOverdue)
                                             <span
                                                 class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse"></span>
-                                                SLA Overdue
+                                                Lewat Batas Waktu
                                             </span>
                                         @elseif($hasJatuhTempo)
                                             <span

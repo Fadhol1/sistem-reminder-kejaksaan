@@ -74,13 +74,13 @@ class NotificationService
         }
 
         // 3. Kasi PIDUM (monitoring penuh seluruh peristiwa perkara secara read-only)
-        $kasiPidumUsers = User::where('role', 'kasipidum')->get();
+        $kasiPidumUsers = User::active()->where('role', 'kasipidum')->get();
         if ($kasiPidumUsers->isNotEmpty()) {
             $recipients = $recipients->merge($kasiPidumUsers);
         }
 
-        // Hilangkan duplikasi berdasarkan user ID
-        return $recipients->unique('id')->values();
+        // Hilangkan duplikasi dan abaikan akun yang dinonaktifkan (mutasi/nonaktif)
+        return $recipients->filter(fn (User $u) => $u->isActive())->unique('id')->values();
     }
 
     /**
@@ -106,13 +106,13 @@ class NotificationService
      */
     public function notifyPerkaraCreatedWithoutJaksa(Perkara $perkara): array
     {
-        $kasiPidumUsers = User::where('role', 'kasipidum')->get();
+        $kasiPidumUsers = User::active()->where('role', 'kasipidum')->get();
         if ($kasiPidumUsers->isEmpty()) {
             return [];
         }
 
         $title = Str::limit('⏳ Perkara Baru Menunggu P-16: ' . $perkara->nomor_perkara, 250);
-        $body = "Perkara {$perkara->nomor_perkara} telah diinput dan menunggu penunjukan Jaksa Peneliti (P-16). Timer SLA Koordinasi Awal (3 hari) telah aktif.";
+        $body = "Perkara {$perkara->nomor_perkara} telah diinput dan menunggu penunjukan Jaksa Peneliti (P-16). Batas waktu Koordinasi Awal (3 hari) telah aktif.";
 
         $results = [];
         foreach ($kasiPidumUsers as $recipient) {
@@ -150,7 +150,8 @@ class NotificationService
             return [];
         }
 
-        $newJaksas = User::whereIn('id', $cleanIds->all())
+        $newJaksas = User::active()
+            ->whereIn('id', $cleanIds->all())
             ->where('role', 'jaksa')
             ->get();
 
@@ -181,7 +182,7 @@ class NotificationService
         }
 
         // 2. Kirim notifikasi custom lengkap ke Kasi PIDUM
-        $kasiPidumUsers = User::where('role', 'kasipidum')->get();
+        $kasiPidumUsers = User::active()->where('role', 'kasipidum')->get();
         if ($kasiPidumUsers->isNotEmpty()) {
             $kasiTitle = Str::limit('👤 Penunjukan Jaksa (P-16): ' . $perkara->nomor_perkara, 250);
             $kasiBody = "Jaksa {$newlyAssignedNames} telah ditugaskan menangani perkara {$perkara->nomor_perkara} (Tahap: {$perkara->tahap_saat_ini}).";
@@ -227,16 +228,16 @@ class NotificationService
         };
 
         $title = match ($urgency) {
-            'H-3' => '⚠️ Reminder H-3: ' . $reminder->jenis_reminder,
-            'Jatuh Tempo' => '🚨 Jatuh Tempo Hari Ini: ' . $reminder->jenis_reminder,
-            'Overdue' => '⛔ Batas Waktu Terlewati (Overdue): ' . $reminder->jenis_reminder,
+            'H-3' => '⚠️ Reminder H-3: ' . $reminder->jenis_reminder_label,
+            'Jatuh Tempo' => '🚨 Jatuh Tempo Hari Ini: ' . $reminder->jenis_reminder_label,
+            'Overdue' => '⛔ Lewat Batas Waktu: ' . $reminder->jenis_reminder_label,
         };
 
         $deadlineStr = Carbon::parse($reminder->deadline)->translatedFormat('d M Y');
         $body = match ($urgency) {
             'H-3' => "Perkara {$perkara->nomor_perkara} mendekati batas waktu ({$deadlineStr}). Segera tindak lanjuti.",
             'Jatuh Tempo' => "Batas waktu perkara {$perkara->nomor_perkara} jatuh tempo hari ini ({$deadlineStr}).",
-            'Overdue' => "Batas waktu perkara {$perkara->nomor_perkara} telah kedaluwarsa. Sistem mengevaluasi alur SLA.",
+            'Overdue' => "Batas waktu perkara {$perkara->nomor_perkara} telah terlewati. Sistem menindaklanjuti evaluasi batas waktu otomatis.",
         };
 
         $recipients = $this->resolveRecipients($perkara, $eventType);
@@ -441,8 +442,11 @@ class NotificationService
         }
 
         $recipients = User::query()
-            ->whereIn('role', ['jaksa', 'kasipidum'])
-            ->orWhereHas('activeDeviceTokens')
+            ->where('is_active', true)
+            ->where(function ($q) {
+                $q->whereIn('role', ['jaksa', 'kasipidum'])
+                    ->orWhereHas('activeDeviceTokens');
+            })
             ->get()
             ->unique('id')
             ->values();

@@ -18,6 +18,37 @@ class PerkaraWorkflowService
     public const TAHAP_P21 = 'P-21';
     public const TAHAP_II = 'Tahap II';
 
+    /**
+     * Format nama tahap untuk tampilan pengguna di web tanpa mengubah nilai internal/API.
+     */
+    public static function formatTahapLabel(?string $tahap): string
+    {
+        if ($tahap === self::TAHAP_MONITORING) {
+            return 'Menunggu Berkas Tahap I';
+        }
+
+        return (string) $tahap;
+    }
+
+    /**
+     * Format teks riwayat/status untuk tampilan pengguna di web tanpa mengubah nilai internal/API.
+     */
+    public static function formatDisplayText(?string $text): string
+    {
+        $formatted = (string) preg_replace(
+            '/Mulai Monitoring Penyidikan/i',
+            'Menunggu Berkas Tahap I',
+            (string) $text
+        );
+        $formatted = (string) preg_replace(
+            '/Monitoring Penyidikan/i',
+            'Menunggu Berkas Tahap I',
+            $formatted
+        );
+
+        return (string) preg_replace('/\bOverdue\b/i', 'Lewat Batas Waktu', $formatted);
+    }
+
     // Mendapatkan opsi aksi berdasarkan tahap dan status saat ini
     public static function getAvailableActions(Perkara $perkara): array
     {
@@ -613,7 +644,8 @@ class PerkaraWorkflowService
     {
         switch ($tahap) {
             case self::TAHAP_KOORDINASI:
-                self::createReminder($perkara, self::TAHAP_KOORDINASI, 'SLA Koordinasi Awal', 3);
+                $spdpDate = $perkara->tanggal_spdp ? Carbon::parse($perkara->tanggal_spdp) : ($perkara->created_at ?? now());
+                self::createReminder($perkara, self::TAHAP_KOORDINASI, 'SLA Koordinasi Awal', 3, $spdpDate);
                 break;
             case self::TAHAP_MONITORING:
                 if (str_contains($status, 'FORM-2') || str_contains($status, 'Kedua')) {
@@ -646,10 +678,10 @@ class PerkaraWorkflowService
         }
     }
 
-    public static function createReminder(Perkara $perkara, string $tahap, string $jenis, int $daysValid): void
+    public static function createReminder(Perkara $perkara, string $tahap, string $jenis, int $daysValid, ?Carbon $baseDate = null): void
     {
-        $mulai = now();
-        $deadline = now()->addDays($daysValid);
+        $mulai = $baseDate ? $baseDate->copy() : now();
+        $deadline = $mulai->copy()->addDays($daysValid);
 
         PerkaraReminder::create([
             'perkara_id' => $perkara->id,

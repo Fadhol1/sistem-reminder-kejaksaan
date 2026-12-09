@@ -140,7 +140,7 @@ class PerkaraController extends Controller
             abort(403, 'Akses Ditolak: Hanya Admin PIDUM yang dapat membuat perkara baru.');
         }
 
-        $jaksas = \App\Models\User::where('role', 'jaksa')->orderBy('name')->get();
+        $jaksas = \App\Models\User::active()->where('role', 'jaksa')->orderBy('name')->get();
 
         return view('perkara.create', compact('jaksas'));
     }
@@ -231,8 +231,9 @@ class PerkaraController extends Controller
                 'catatan' => 'Pendaftaran awal perkara ke sistem',
             ]);
 
-            // Create Initial Reminder (max 3 days for Koordinasi Awal SLA)
-            PerkaraWorkflowService::createReminder($perkara, PerkaraWorkflowService::TAHAP_KOORDINASI, 'SLA Koordinasi Awal', 3);
+            // Create Initial Reminder (max 3 days from Tanggal Diterima SPDP for Koordinasi Awal)
+            $spdpDate = $perkara->tanggal_spdp ? \Carbon\Carbon::parse($perkara->tanggal_spdp) : now();
+            PerkaraWorkflowService::createReminder($perkara, PerkaraWorkflowService::TAHAP_KOORDINASI, 'SLA Koordinasi Awal', 3, $spdpDate);
 
             return $perkara;
         });
@@ -270,8 +271,15 @@ class PerkaraController extends Controller
             abort(403, 'Akses Ditolak: Perkara telah selesai / SPDP telah dikembalikan dan berkas diarsipkan.');
         }
 
-        $jaksas = \App\Models\User::where('role', 'jaksa')->orderBy('name')->get();
         $selectedJaksaIds = $perkara->jaksas->pluck('id')->toArray();
+        $jaksas = \App\Models\User::where('role', 'jaksa')
+            ->where(function ($q) use ($selectedJaksaIds) {
+                $q->where('is_active', true)
+                    ->orWhereIn('id', $selectedJaksaIds);
+            })
+            ->orderByDesc('is_active')
+            ->orderBy('name')
+            ->get();
 
         return view('perkara.edit', compact('perkara', 'jaksas', 'selectedJaksaIds'));
     }
@@ -575,7 +583,7 @@ class PerkaraController extends Controller
                     30
                 );
 
-                $message = '[DEV SIMULASI] Perkara berhasil diset ke Tahap Monitoring Penyidikan (Menunggu Berkas Tahap I) dengan reminder SLA 30 Hari aktif.';
+                $message = '[DEV SIMULASI] Perkara berhasil diset ke Tahap Menunggu Berkas Tahap I dengan pengingat 30 Hari aktif.';
             } else {
                 $message = '[DEV SIMULASI] Target tahap reset tidak dikenali.';
             }

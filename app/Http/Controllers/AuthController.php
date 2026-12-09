@@ -20,7 +20,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email'    => ['required', 'email'],
+            'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
 
@@ -38,10 +38,20 @@ class AuthController extends Controller
         }
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
-            // Bersihkan riwayat percobaan jika berhasil login
+            if (!Auth::user()->isActive()) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()
+                    ->withInput($request->only('email'))
+                    ->withErrors([
+                        'email' => 'Akun Anda telah dinonaktifkan (Mutasi/Nonaktif). Silakan hubungi Admin PIDUM.',
+                    ]);
+            }
+
             RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
-
             return redirect()->intended(route('dashboard'));
         }
 
@@ -73,8 +83,8 @@ class AuthController extends Controller
         $downloadDir = storage_path('download');
 
         $apkPath = collect(glob($downloadDir . DIRECTORY_SEPARATOR . '*.apk') ?: [])
-            ->filter(fn (string $path) => is_file($path))
-            ->sortByDesc(fn (string $path) => sprintf('%012d_%s', filemtime($path) ?: 0, basename($path)))
+            ->filter(fn(string $path) => is_file($path))
+            ->sortByDesc(fn(string $path) => sprintf('%012d_%s', filemtime($path) ?: 0, basename($path)))
             ->first();
 
         if (!$apkPath) {

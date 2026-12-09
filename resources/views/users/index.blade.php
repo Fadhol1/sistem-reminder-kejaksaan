@@ -80,7 +80,7 @@
                         <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
                         </svg>
-                        <span><strong>Konsekuensi:</strong> Selama belum pernah login di aplikasi mobile, akun berstatus <em>Belum Ada Token</em> dan <strong>tidak dapat menerima Push Notification pengingat tenggat waktu</strong> (H-3, Jatuh Tempo, dan Overdue).</span>
+                        <span><strong>Konsekuensi:</strong> Selama belum pernah login di aplikasi mobile, akun berstatus <em>Belum Ada Token</em> dan <strong>tidak dapat menerima Push Notification pengingat tenggat waktu</strong> (H-3, Jatuh Tempo, dan Lewat Batas Waktu).</span>
                     </div>
                 </div>
             </div>
@@ -101,11 +101,18 @@
                     <option value="pidum" {{ request('role') == 'pidum' ? 'selected' : '' }}>PIDUM / Admin</option>
                 </select>
             </div>
+            <div class="sm:w-44">
+                <select name="status" class="block w-full rounded-lg border border-gray-300 py-2 px-3 text-sm focus-visible:outline-none focus:border-red-600 focus:ring-2 focus:ring-red-600/20">
+                    <option value="">Semua Status</option>
+                    <option value="aktif" {{ request('status') == 'aktif' ? 'selected' : '' }}>Aktif</option>
+                    <option value="nonaktif" {{ request('status') == 'nonaktif' ? 'selected' : '' }}>Nonaktif / Mutasi</option>
+                </select>
+            </div>
             <div class="flex gap-2">
                 <button type="submit" class="inline-flex items-center justify-center rounded-md border border-transparent bg-gray-900 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-gray-800 focus:outline-none">
                     Cari
                 </button>
-                @if(request()->has('search') || request()->has('role'))
+                @if(request()->hasAny(['search', 'role', 'status']))
                     <a href="{{ route('users.index') }}" class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none">
                         Reset
                     </a>
@@ -129,10 +136,10 @@
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
                     @forelse($users as $user)
-                        <tr class="hover:bg-gray-50 transition-colors">
+                        <tr class="transition-colors {{ $user->isActive() ? 'hover:bg-gray-50' : 'bg-slate-50/80 opacity-80' }}">
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center">
-                                    <div class="h-10 w-10 shrink-0 rounded-full bg-red-50 flex items-center justify-center text-red-700 font-semibold overflow-hidden border border-red-100">
+                                    <div class="h-10 w-10 shrink-0 rounded-full bg-red-50 flex items-center justify-center text-red-700 font-semibold overflow-hidden border border-red-100 {{ $user->isActive() ? '' : 'grayscale' }}">
                                         @if($user->foto_profil)
                                             <img src="{{ Storage::url($user->foto_profil) }}" alt="{{ $user->name }}" class="h-full w-full object-cover">
                                         @else
@@ -142,10 +149,22 @@
                                         @endif
                                     </div>
                                     <div class="ml-4">
-                                        <div class="text-sm font-semibold text-gray-900">{{ $user->name }}</div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-sm font-semibold {{ $user->isActive() ? 'text-gray-900' : 'text-gray-500 line-through' }}">{{ $user->name }}</span>
+                                            @if(!$user->isActive())
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700 border border-slate-300">
+                                                    Nonaktif / Mutasi
+                                                </span>
+                                            @endif
+                                        </div>
                                         <div class="text-xs text-gray-500">{{ $user->email }}</div>
                                         @if($user->jabatan)
                                             <div class="text-[11px] text-gray-400 mt-0.5 uppercase tracking-wide">{{ $user->jabatan }}</div>
+                                        @endif
+                                        @if(!$user->isActive() && $user->deactivated_reason)
+                                            <div class="text-[11px] text-rose-600 mt-0.5 font-medium">
+                                                Ket: {{ $user->deactivated_reason }}
+                                            </div>
                                         @endif
                                     </div>
                                 </div>
@@ -179,7 +198,27 @@
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <div class="flex justify-end items-center space-x-2">
                                     <a href="{{ route('users.edit', $user->id) }}" class="text-amber-800 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">Edit</a>
-                                    
+
+                                    @if($user->id !== auth()->id())
+                                        @if($user->isActive())
+                                            <button type="button"
+                                                onclick="openMutasiModal({{ $user->id }}, @js($user->name), {{ $user->active_perkaras_count ?? 0 }})"
+                                                class="text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+                                                Nonaktifkan
+                                            </button>
+                                        @else
+                                            <form action="{{ route('users.toggleStatus', $user->id) }}" method="POST" class="inline-block"
+                                                onsubmit="return confirm('Aktifkan kembali akun {{ $user->name }}?');">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit"
+                                                    class="text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+                                                    Aktifkan
+                                                </button>
+                                            </form>
+                                        @endif
+                                    @endif
+
                                     <form action="{{ route('users.destroy', $user->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna ini secara permanen?');">
                                         @csrf
                                         @method('DELETE')
@@ -209,4 +248,81 @@
         @endif
     </div>
 </div>
+
+<!-- Modal Nonaktifkan / Mutasi Pegawai -->
+<div id="mutasiModal" onclick="if (event.target === this) closeMutasiModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-gray-200 max-w-md w-full overflow-hidden">
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <h3 class="text-sm font-bold">Nonaktifkan Akun (Mutasi / Pensiun)</h3>
+            <button type="button" onclick="closeMutasiModal()" class="text-slate-300 hover:text-white text-lg leading-none">&times;</button>
+        </div>
+        <form id="mutasiForm" method="POST" class="p-6 space-y-4">
+            @csrf
+            @method('PATCH')
+            <p class="text-sm text-gray-700 leading-relaxed">
+                Anda akan menonaktifkan akun <strong id="mutasiUserName" class="text-gray-900"></strong>.
+                Akses login Web/HP dan notifikasi perangkat akan langsung diputus, namun riwayat perkara lama tetap aman.
+            </p>
+
+            <!-- Peringatan otomatis jika masih memegang perkara aktif -->
+            <div id="mutasiPerkaraWarning" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 leading-relaxed">
+                <strong>Perhatian:</strong> Pegawai ini masih terdaftar pada <strong id="mutasiPerkaraCount">0</strong> perkara aktif. Jangan lupa alihkan perkara tersebut ke Jaksa pengganti (P-16 baru) melalui menu <em>Edit Perkara</em>.
+            </div>
+
+            <div>
+                <label for="deactivated_reason" class="block text-xs font-semibold text-gray-700 mb-1">
+                    Keterangan / Alasan (Opsional)
+                </label>
+                <input type="text" name="deactivated_reason" id="deactivated_reason"
+                    placeholder="Contoh: Mutasi ke Kejari Palembang"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-red-600 focus:ring-2 focus:ring-red-600/20 focus:outline-none">
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                <button type="button" onclick="closeMutasiModal()"
+                    class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                    Batal
+                </button>
+                <button type="submit"
+                    class="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-xs font-semibold text-white shadow-xs">
+                    Ya, Nonaktifkan Akun
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openMutasiModal(userId, userName, activePerkaraCount) {
+        const modal = document.getElementById('mutasiModal');
+        const reasonInput = document.getElementById('deactivated_reason');
+        document.getElementById('mutasiForm').action = `/users/${userId}/toggle-status`;
+        document.getElementById('mutasiUserName').textContent = userName;
+        reasonInput.value = '';
+
+        const warnBox = document.getElementById('mutasiPerkaraWarning');
+        if (activePerkaraCount > 0) {
+            document.getElementById('mutasiPerkaraCount').textContent = activePerkaraCount;
+            warnBox.classList.remove('hidden');
+        } else {
+            warnBox.classList.add('hidden');
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        reasonInput.focus();
+    }
+
+    function closeMutasiModal() {
+        const modal = document.getElementById('mutasiModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closeMutasiModal();
+        }
+    });
+</script>
 @endsection

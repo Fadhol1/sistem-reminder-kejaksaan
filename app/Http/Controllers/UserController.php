@@ -20,7 +20,15 @@ class UserController extends Controller
     {
         abort_unless($request->user()->isPidum(), 403, 'Akses Ditolak: Hanya Admin PIDUM yang dapat mengelola pengguna.');
 
-        $query = User::query()->withCount('activeDeviceTokens');
+        $query = User::query()->withCount([
+            'activeDeviceTokens',
+            'perkaras as active_perkaras_count' => function ($q) {
+                $q->where('status_saat_ini', '!=', 'Tahap II Selesai')
+                    ->where('status_saat_ini', 'not like', '%FORM-3%')
+                    ->where('status_saat_ini', 'not like', '%P-20%')
+                    ->where('status_saat_ini', 'not like', '%FORM-7%');
+            },
+        ]);
 
         if ($request->has('search') && $request->search != '') {
             $search = $request->search;
@@ -33,9 +41,16 @@ class UserController extends Controller
         if ($request->has('role') && $request->role != '') {
             $query->where('role', $request->role);
         }
+        if ($request->filled('status')) {
+            if ($request->status === 'aktif') {
+                $query->where('is_active', true);
+            } elseif ($request->status === 'nonaktif') {
+                $query->where('is_active', false);
+            }
+        }
 
         // Pengguna terbaru yang baru ditambahkan selalu tampil di paling atas
-        $query->orderBy('id', 'asc');
+        $query->orderByDesc('is_active')->orderBy('id', 'asc');
 
         $users = $query->paginate(10)->withQueryString();
 
@@ -204,5 +219,42 @@ class UserController extends Controller
         $user->delete();
 
         return redirect()->route('users.index')->with('success', 'Pengguna berhasil dihapus.');
+    }
+
+    public function toggleStatus(Request $request, User $user)
+    {
+        abort_unless($request->user()->isPidum(), 403, "Akses Ditolak: Hanya Admin PIDUM yang dapat mengubah status pengguna.");
+        if ($user->id === $request->user()->id) {
+            return redirect()->back()->with('error', 'Keamanan: Anda tidak dapat menonaktifkan akun Anda sendiri.');
+        }
+
+        if ($user->isActive()) {
+            $validated = $request->validate([
+                'deactivated_reason' => ['nullable', 'string', 'max:255'],
+            ]);
+            $user->update([
+                'is_active' => false,
+                'deactivated_at' => now(),
+                'deactivated_reason' => ($validated['deactivated_reason'] ?? null) ?: 'Mutasi / Nonaktif',
+            ]);
+
+            //Putus akses HP (Sanctum), matikan push notification (FCM), & hapus sesi web
+            $user->tokens()->delete();
+            UserDeviceToken::where('user_id', $user->id)->update(['is_active' => false]);
+            if (config('session.driver') === 'database') {
+                DB::table(config('session.table', 'sessions'))
+                    ->where('user_id', $user->id)
+                    ->delete();
+            }
+            return redirect()->route('users.index')->with('success', "Akun {$user->name} berhasil dinonaktifkan dan seluruh sesi perangkat telah diputus.");
+        }
+        $user->update([
+            'is_active' => true,
+            'deactivated_at' => null,
+            'deactivated_reason' => null,
+        ]);
+
+        return redirect()->route('users.index')
+            ->with('success', "Akun {$user->name} berhasil diaktifkan kembali.");
     }
 }

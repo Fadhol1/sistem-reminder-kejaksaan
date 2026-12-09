@@ -193,6 +193,22 @@ class Perkara extends Model
     }
 
     /**
+     * Accessor label status_saat_ini ramah pengguna untuk tampilan Web.
+     */
+    public function getStatusSaatIniLabelAttribute(): string
+    {
+        return (string) preg_replace('/\bOverdue\b/i', 'Lewat Batas Waktu', (string) $this->status_saat_ini);
+    }
+
+    /**
+     * Accessor label tahap_saat_ini ramah pengguna untuk tampilan Web.
+     */
+    public function getTahapSaatIniLabelAttribute(): string
+    {
+        return \App\Services\PerkaraWorkflowService::formatTahapLabel($this->tahap_saat_ini);
+    }
+
+    /**
      * Query scope untuk perkara aktif yang belum ditugaskan Jaksa (termasuk yang masih berjalan meski Koordinasi Awal overdue).
      */
     public function scopeButuhPenugasanJaksa($query)

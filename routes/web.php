@@ -26,21 +26,25 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    
+
     // Profil / Autentikasi User Sendiri
     Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
-    
+
     // Modul Global Reminder & Timeline
     Route::get('/reminders', [\App\Http\Controllers\ReminderController::class, 'index'])->name('reminders.index');
     Route::get('/timelines', [\App\Http\Controllers\TimelineController::class, 'index'])->name('timelines.index');
-    
+
     // Modul Manajemen User
     Route::resource('users', \App\Http\Controllers\UserController::class);
-    
+    Route::patch(
+        '/users/{user}/toggle-status',
+        [\App\Http\Controllers\UserController::class, 'toggleStatus']
+    )->name('users.toggleStatus');
+
     // Modul Publikasi / Berita
     Route::resource('berita', \App\Http\Controllers\BeritaController::class)->parameters(['berita' => 'id']);
-    
+
     // Modul Perkara
     Route::get('/perkara', [PerkaraController::class, 'index'])->name('perkara.index');
     Route::get('/perkara/create', [PerkaraController::class, 'create'])->name('perkara.create');

@@ -120,6 +120,9 @@
                                     class="h-4 w-4 rounded border-gray-300 text-red-700 focus:ring-red-600 cursor-pointer">
                                 <label for="jaksa_{{ $j->id }}" class="ml-3 block text-sm font-medium text-gray-700 cursor-pointer flex-1 jaksa-name">
                                     {{ $j->name }}
+                                    @if(!$j->isActive())
+                                        <span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200 text-slate-600">Nonaktif / Mutasi</span>
+                                    @endif
                                 </label>
                             </div>
                         @endforeach

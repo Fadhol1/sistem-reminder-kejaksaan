@@ -32,7 +32,7 @@
 
                 <div>
                     <label for="tanggal_spdp" class="block text-sm font-medium text-gray-700 mb-1">
-                        Tanggal SPDP <span class="text-rose-600 font-bold">*</span>
+                        Tanggal Diterima SPDP <span class="text-rose-600 font-bold">*</span>
                     </label>
                     <input type="date" name="tanggal_spdp" id="tanggal_spdp" value="{{ old('tanggal_spdp', date('Y-m-d')) }}" required class="flex h-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus-visible:outline-none focus:border-red-600 focus-visible:ring-2 focus-visible:ring-red-600/20">
                     @error('tanggal_spdp')
@@ -155,7 +155,7 @@
             </div>
 
             <div class="bg-amber-50 text-amber-900 text-sm p-4 rounded-lg border border-amber-200 mt-4">
-                <strong>Catatan:</strong> Setelah disimpan, perkara akan otomatis masuk ke tahap <strong>Koordinasi Awal</strong> dengan status awal <em>Menunggu Koordinasi</em>. Perhitungan batas SLA dihitung sejak tanggal perkara di-input ke sistem.
+                <strong>Catatan:</strong> Setelah disimpan, perkara akan otomatis masuk ke tahap <strong>Koordinasi Awal</strong> dengan status awal <em>Menunggu Koordinasi</em>. Perhitungan batas waktu Koordinasi Awal (3 hari) dan Menunggu Berkas Tahap I (30 hari) dihitung sejak Tanggal Diterima SPDP.
             </div>
 
             <div class="flex justify-end pt-4 border-t border-gray-200 space-x-3">

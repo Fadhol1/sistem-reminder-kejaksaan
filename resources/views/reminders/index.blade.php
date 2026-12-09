@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Pemantauan Batas Waktu SLA (Reminders)')
+@section('title', 'Pemantauan Batas Waktu Perkara')
 
 @section('content')
 <div class="space-y-6 w-full mx-auto">
@@ -14,7 +14,7 @@
                     </svg>
                 </span>
                 <div>
-                    <h2 class="text-2xl font-bold text-gray-900 tracking-tight">Pemantauan Batas Waktu SLA (Reminders)</h2>
+                    <h2 class="text-2xl font-bold text-gray-900 tracking-tight">Pemantauan Batas Waktu Perkara</h2>
                     <p class="text-sm text-gray-500">Pantau jatuh tempo dan kepatuhan tenggat waktu seluruh tahapan perkara aktif.</p>
                 </div>
             </div>
@@ -23,7 +23,7 @@
         <div class="flex items-center gap-2">
             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-800 border border-red-200">
                 <span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
-                Monitoring Otomatis SLA
+                Pemantauan Otomatis
             </span>
         </div>
     </div>
@@ -44,11 +44,11 @@
             </div>
         </div>
 
-        <!-- Card 2: Overdue -->
+        <!-- Card 2: Lewat Batas Waktu -->
         <div class="bg-white p-4 rounded-xl border {{ ($stats['overdue'] ?? 0) > 0 ? 'border-rose-300 bg-rose-50/20' : 'border-gray-200' }} shadow-2xs flex items-center justify-between">
             <div>
                 <div class="flex items-center gap-1.5">
-                    <p class="text-xs font-medium text-rose-700 uppercase tracking-wider">Overdue (Lewat SLA)</p>
+                    <p class="text-xs font-medium text-rose-700 uppercase tracking-wider">Lewat Batas Waktu</p>
                     @if(($stats['overdue'] ?? 0) > 0)
                         <span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Segera Tindak</span>
                     @endif
@@ -110,7 +110,7 @@
                 <select name="urgensi" class="block w-full rounded-lg border border-gray-300 py-2 px-3 text-sm focus:border-red-600 focus:ring-2 focus:ring-red-600/20">
                     <option value="">Semua Tingkat Urgensi</option>
                     <option value="semua_mendesak" {{ request('urgensi') == 'semua_mendesak' ? 'selected' : '' }}>Hanya Menampilkan Mendesak</option>
-                    <option value="Overdue" {{ request('urgensi') == 'Overdue' ? 'selected' : '' }}>Overdue / Lewat Batas</option>
+                    <option value="Overdue" {{ request('urgensi') == 'Overdue' ? 'selected' : '' }}>Lewat Batas Waktu</option>
                     <option value="Jatuh Tempo" {{ request('urgensi') == 'Jatuh Tempo' ? 'selected' : '' }}>Hari Ini (Jatuh Tempo)</option>
                     <option value="H-3" {{ request('urgensi') == 'H-3' ? 'selected' : '' }}>H-3 (Siaga)</option>
                     <option value="Aman" {{ request('urgensi') == 'Aman' ? 'selected' : '' }}>Aman (> 3 Hari)</option>
@@ -139,7 +139,7 @@
                         <th class="px-6 py-3.5">No. Perkara / SPDP</th>
                         <th class="px-6 py-3.5">Tahap & Jenis Reminder</th>
                         <th class="px-6 py-3.5">Status Urgensi</th>
-                        <th class="px-6 py-3.5">Batas SLA & Sisa Waktu</th>
+                        <th class="px-6 py-3.5">Batas Waktu & Sisa Hari</th>
                         <th class="px-6 py-3.5 text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -176,10 +176,10 @@
 
                             <!-- Kolom Reminder & Tahap -->
                             <td class="px-6 py-4">
-                                <div class="font-semibold text-gray-900">{{ $ur->jenis_reminder }}</div>
+                                <div class="font-semibold text-gray-900">{{ $ur->jenis_reminder_label }}</div>
                                 <div class="mt-1">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium border {{ $tahapBg }}">
-                                        {{ $ur->tahap }}
+                                        {{ $ur->tahap_label }}
                                     </span>
                                 </div>
                             </td>
@@ -189,7 +189,7 @@
                                 @if($ur->status_urgensi === 'Overdue')
                                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
                                         <span class="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse"></span>
-                                        Overdue (Lewat SLA)
+                                        Lewat Batas Waktu
                                     </span>
                                 @elseif($ur->status_urgensi === 'Jatuh Tempo')
                                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">

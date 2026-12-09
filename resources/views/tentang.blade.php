@@ -147,7 +147,7 @@
                             </div>
 
                             <h3 class="text-base font-bold text-gray-900 leading-tight">Dendi Ananda Putra</h3>
-                            <p class="text-xs font-semibold text-blue-700 mt-0.5">Frontend, Keamanan &amp; Logika SLA</p>
+                            <p class="text-xs font-semibold text-blue-700 mt-0.5">Frontend, Keamanan &amp; Logika Batas Waktu</p>
 
                             <div class="mt-3 pt-3 border-t border-gray-100 space-y-1.5 text-xs text-gray-600">
                                 <p class="text-gray-500 flex items-center gap-1.5">
@@ -182,7 +182,7 @@
                     </div>
 
                     <div class="px-5 py-3 bg-slate-50/70 border-t border-gray-100 text-[11px] text-gray-500">
-                        Antarmuka Web, Hardening Keamanan Sistem, &amp; Logika SLA Engine
+                        Antarmuka Web, Hardening Keamanan Sistem, &amp; Sistem Pengingat Batas Waktu
                     </div>
                 </div>
 

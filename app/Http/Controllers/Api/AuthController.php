@@ -48,6 +48,13 @@ class AuthController extends Controller
             ], 401);
         }
 
+        if (!$user->isActive()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda telah dinonaktifkan (Mutasi/Nonaktif). Silakan hubungi Admin PIDUM.',
+            ], 403);
+        }
+
         // Hapus penalti jika login berhasil
         RateLimiter::clear($throttleKey);
 

@@ -70,19 +70,12 @@
             <!-- BAGIAN ATAS: Header Identitas Resmi Kejaksaan RI -->
             <div class="relative z-10">
                 <div class="flex items-center gap-3.5">
-                    <!-- Lambang Adhyaksa / Shield Keadilan -->
+                    <!-- Lambang Resmi PIDUM Kejaksaan -->
                     <div
-                        class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-linear-to-br from-amber-400 via-amber-500 to-amber-600 p-[1.5px] shadow-lg shadow-amber-950/40 shrink-0 flex items-center justify-center">
-                        <div class="w-full h-full bg-[#5c0b15] rounded-[10px] flex items-center justify-center">
-                            <!-- SVG Timbangan Keadilan & Pedang Adhyaksa -->
-                            <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-                                <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-                                <path d="M7 21h10" />
-                                <path d="M12 3v18" />
-                                <path d="M3 7h18" />
-                            </svg>
+                        class="w-12 h-12 sm:w-13 sm:h-13 rounded-xl bg-linear-to-br from-amber-400 via-amber-500 to-amber-600 p-[1.5px] shadow-lg shadow-amber-950/40 shrink-0 flex items-center justify-center">
+                        <div class="w-full h-full bg-white/95 rounded-[10px] p-1 flex items-center justify-center">
+                            <img src="{{ asset('images/logo_pidum.png') }}" alt="Logo PIDUM Kejaksaan"
+                                class="w-full h-full object-contain">
                         </div>
                     </div>
 
@@ -105,7 +98,7 @@
                 </div>
 
                 <p class="text-xs sm:text-[13px] text-rose-100/80 mt-2.5 leading-relaxed max-w-md">
-                    Sistem Pengingat Tahapan Perkara — Penegakan tenggat waktu SLA pidana umum secara transparan,
+                    Sistem Pengingat Tahapan Perkara — Penegakan batas waktu penanganan perkara pidana umum secara transparan,
                     terukur, dan akuntabel.
                 </p>
             </div>
@@ -139,7 +132,7 @@
                                 </svg>
                             </div>
                             <div>
-                                <p class="font-bold text-white text-xs">Kepastian Waktu & SLA</p>
+                                <p class="font-bold text-white text-xs">Kepastian Batas Waktu</p>
                                 <p class="text-rose-100/70 text-[11px] leading-snug mt-0.5">
                                     Penanganan tahapan berkas perkara berjalan tertib sesuai batas waktu KUHAP & SOP
                                     Kejaksaan RI.

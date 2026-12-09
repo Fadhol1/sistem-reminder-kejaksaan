@@ -136,6 +136,32 @@ class PerkaraReminder extends Model
     }
 
     /**
+     * Accessor label status urgensi ramah pengguna untuk tampilan Web.
+     */
+    public function getStatusUrgensiLabelAttribute(): string
+    {
+        return $this->status_urgensi === 'Overdue'
+            ? 'Lewat Batas Waktu'
+            : (string) $this->status_urgensi;
+    }
+
+    /**
+     * Accessor label jenis reminder tanpa awalan teknis SLA untuk tampilan Web & notifikasi.
+     */
+    public function getJenisReminderLabelAttribute(): string
+    {
+        return trim((string) preg_replace('/^SLA\s+/i', '', (string) $this->jenis_reminder));
+    }
+
+    /**
+     * Accessor label tahap ramah pengguna untuk tampilan Web.
+     */
+    public function getTahapLabelAttribute(): string
+    {
+        return \App\Services\PerkaraWorkflowService::formatTahapLabel($this->tahap);
+    }
+
+    /**
      * Sinkronisasi status urgensi dengan tanggal hari ini.
      */
     public function syncStatusUrgensi(): bool

@@ -75,4 +75,20 @@ class PerkaraTimeline extends Model
     {
         return $this->belongsTo(User::class, 'reverted_by');
     }
+
+    /**
+     * Accessor label tahap ramah pengguna untuk tampilan Web.
+     */
+    public function getTahapLabelAttribute(): string
+    {
+        return \App\Services\PerkaraWorkflowService::formatTahapLabel($this->tahap);
+    }
+
+    /**
+     * Accessor label status_kegiatan ramah pengguna untuk tampilan Web.
+     */
+    public function getStatusKegiatanLabelAttribute(): string
+    {
+        return \App\Services\PerkaraWorkflowService::formatDisplayText($this->status_kegiatan);
+    }
 }

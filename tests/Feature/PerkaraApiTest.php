@@ -6,6 +6,7 @@ use App\Models\Perkara;
 use App\Models\PerkaraReminder;
 use App\Models\PerkaraTimeline;
 use App\Models\User;
+use App\Services\PerkaraWorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -924,6 +925,50 @@ class PerkaraApiTest extends TestCase
         $perkaraOverdue->refresh();
         $this->assertFalse($perkaraOverdue->isTanpaJaksa());
         $this->assertEquals(0, Perkara::butuhPenugasanJaksa()->count());
+    }
+
+    public function test_koordinasi_awal_deadline_calculated_from_tanggal_spdp_not_input_date(): void
+    {
+        $pidum = User::factory()->create(['role' => 'pidum']);
+        $jaksa = User::factory()->create(['role' => 'jaksa']);
+
+        // Simulasi: SPDP diterima tgl 1 (kemarin), Admin baru menginput tgl 2 (hari ini)
+        $tanggalSpdp = now()->subDay()->toDateString();
+        $expectedDeadline = now()->subDay()->addDays(3)->toDateString(); // 1 + 3 = 4 (tersisa 2 hari dari hari input)
+
+        $response = $this->actingAs($pidum)->post(route('perkara.store'), [
+            'nomor_perkara' => 'SPDP/KOORD-SPDP/2026',
+            'tanggal_spdp'  => $tanggalSpdp,
+            'tersangkas'    => [['nama' => 'Tersangka Simulasi']],
+            'penyidiks'     => [['nama' => 'Penyidik Polres']],
+            'jaksas'        => [$jaksa->id],
+        ]);
+
+        $response->assertRedirect(route('perkara.index'));
+        $response->assertSessionHas('success');
+
+        $perkara = Perkara::where('nomor_perkara', 'SPDP/KOORD-SPDP/2026')->firstOrFail();
+        $reminder = $perkara->activeReminders()->first();
+
+        $this->assertNotNull($reminder);
+        $this->assertEquals('SLA Koordinasi Awal', $reminder->jenis_reminder);
+        $this->assertEquals($tanggalSpdp, $reminder->tanggal_mulai->toDateString());
+        $this->assertEquals($expectedDeadline, $reminder->deadline->toDateString());
+        $this->assertEquals(2, $reminder->sisa_hari);
+
+        // Pastikan restoreDefaultReminderForStage juga menggunakan tanggal_spdp + 3 hari
+        $perkara->reminders()->delete();
+        PerkaraWorkflowService::restoreDefaultReminderForStage(
+            $perkara,
+            PerkaraWorkflowService::TAHAP_KOORDINASI,
+            'Menunggu Koordinasi'
+        );
+
+        $restoredReminder = $perkara->activeReminders()->first();
+        $this->assertNotNull($restoredReminder);
+        $this->assertEquals($tanggalSpdp, $restoredReminder->tanggal_mulai->toDateString());
+        $this->assertEquals($expectedDeadline, $restoredReminder->deadline->toDateString());
+        $this->assertEquals(2, $restoredReminder->sisa_hari);
     }
 }
 
