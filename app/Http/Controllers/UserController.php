@@ -83,7 +83,6 @@ class UserController extends Controller
             'nomor_hp' => ['nullable', 'string', 'max:20'],
             'pangkat_golongan' => ['nullable', 'string', 'max:255'],
             'jabatan' => ['nullable', 'string', 'max:255'],
-            'urutan_pegawai' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'foto_profil' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:10240'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
@@ -102,7 +101,7 @@ class UserController extends Controller
             'nomor_hp' => $validated['nomor_hp'] ?? null,
             'pangkat_golongan' => $validated['pangkat_golongan'] ?? null,
             'jabatan' => $validated['jabatan'] ?? null,
-            'urutan_pegawai' => $validated['urutan_pegawai'] ?? User::detectUrutanFromJabatan($validated['jabatan'] ?? null, $validated['role']),
+            'urutan_pegawai' => User::detectUrutanFromJabatan($validated['jabatan'] ?? null, $validated['role']),
             'foto_profil' => $fotoPath,
             'password' => Hash::make($validated['password']),
         ]);

@@ -101,15 +101,6 @@
             </div>
 
             <div>
-                <label for="urutan_pegawai" class="block text-sm font-medium text-gray-700 mb-1">Nomor Urut Tampil / Hierarki (Opsional)</label>
-                <input type="number" name="urutan_pegawai" id="urutan_pegawai" min="1" max="9999" value="{{ old('urutan_pegawai') }}" placeholder="Kosongkan agar otomatis dari Jabatan/Role" class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus-visible:outline-none focus:border-red-600 focus-visible:ring-2 focus-visible:ring-red-600/20 @error('urutan_pegawai') border-red-500 @enderror">
-                <p class="mt-1 text-xs text-gray-500">Biarkan kosong untuk deteksi otomatis: 1 = Kajari, 2–7 = Kasubbag &amp; Para Kasi, 10–21 = Kaur &amp; Kasubsi, 50–100 = Jaksa &amp; Pegawai.</p>
-                @error('urutan_pegawai')
-                <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
                 <label for="foto_profil" class="block text-sm font-medium text-gray-700 mb-1">Foto Profil (Opsional)</label>
                 <input type="file" name="foto_profil" id="foto_profil" accept="image/jpeg,image/png,image/jpg,image/webp,image/gif" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100 border border-gray-300 rounded-md">
                 <p class="mt-1 text-xs text-gray-500">Maksimal ukuran file 10MB (Format JPG, PNG, WEBP, GIF).</p>

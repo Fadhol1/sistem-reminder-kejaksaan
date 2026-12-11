@@ -83,6 +83,8 @@ class UserHierarchyOrderingTest extends TestCase
 
         $response = $this->actingAs($admin)->get(route('users.index'));
         $response->assertStatus(200);
+        $response->assertDontSee('#100');
+        $response->assertDontSee('#4');
 
         $orderedNames = $response->viewData('users')->pluck('name')->values()->all();
         $this->assertSame([
@@ -145,6 +147,35 @@ class UserHierarchyOrderingTest extends TestCase
         ])->assertRedirect(route('users.index'));
 
         $this->assertSame(24, $pegawai->fresh()->urutan_pegawai);
+
+        // 3. Halaman Edit masih menampilkan input urutan_pegawai
+        $this->actingAs($admin)
+            ->get(route('users.edit', $pegawai->id))
+            ->assertStatus(200)
+            ->assertSee('name="urutan_pegawai"', false);
+    }
+
+    public function test_create_form_hides_urutan_input_and_store_detects_from_jabatan(): void
+    {
+        $admin = User::factory()->create(['role' => 'pidum']);
+
+        $this->actingAs($admin)
+            ->get(route('users.create'))
+            ->assertStatus(200)
+            ->assertDontSee('name="urutan_pegawai"', false);
+
+        $this->actingAs($admin)->post(route('users.store'), [
+            'name' => 'Kasi Pidum Otomatis',
+            'email' => 'kasipidum.auto@example.com',
+            'role' => 'kasipidum',
+            'jabatan' => 'Kepala Seksi Pidana Umum',
+            'urutan_pegawai' => 999,
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect(route('users.index'));
+
+        $created = User::where('email', 'kasipidum.auto@example.com')->firstOrFail();
+        $this->assertSame(4, $created->urutan_pegawai);
     }
 }
 
