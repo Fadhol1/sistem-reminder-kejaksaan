@@ -17,7 +17,11 @@ class UserHierarchyOrderingTest extends TestCase
         $this->assertSame(2, User::detectUrutanFromJabatan('Kepala Subbagian Pembinaan pada Kejaksaan Negeri Ogan Komering Ulu', 'jaksa'));
         $this->assertSame(3, User::detectUrutanFromJabatan('Kepala Seksi Intelijen pada Kejaksaan Negeri Ogan Komering Ulu', 'jaksa'));
         $this->assertSame(4, User::detectUrutanFromJabatan('Kepala Seksi Tindak Pidana Umum pada Kejaksaan Negeri Ogan Komering Ulu', 'kasipidum'));
+        $this->assertSame(4, User::detectUrutanFromJabatan('Kepala Seksi Pidana Umum', 'jaksa'));
+        $this->assertSame(4, User::detectUrutanFromJabatan('Kasi Pidum', 'jaksa'));
         $this->assertSame(5, User::detectUrutanFromJabatan('Kepala Seksi Tindak Pidana Khusus pada Kejaksaan Negeri Ogan Komering Ulu', 'jaksa'));
+        $this->assertSame(5, User::detectUrutanFromJabatan('Kepala Seksi Pidana Khusus', 'jaksa'));
+        $this->assertSame(5, User::detectUrutanFromJabatan('Kasi Pidsus', 'jaksa'));
         $this->assertSame(6, User::detectUrutanFromJabatan('Kepala Seksi Perdata dan Tata Usaha Negara pada Kejaksaan Negeri Ogan Komering Ulu', 'jaksa'));
         $this->assertSame(7, User::detectUrutanFromJabatan('Kepala Seksi Pemulihan Aset dan Pengelolaan Barang Bukti pada Kejaksaan Negeri Ogan Komering Ulu', 'jaksa'));
         $this->assertSame(10, User::detectUrutanFromJabatan('Kepala Urusan Perlengkapan, Data Statistik Kriminal dan Teknologi Informasi, dan Perpustakaan', 'jaksa'));

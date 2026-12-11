@@ -109,27 +109,34 @@ class User extends Authenticatable
                 return 1;
             }
 
-            // 2. Eselon IV: Kasubbag Pembinaan & Para Kepala Seksi
-            if (str_contains($normalized, 'kepala subbagian pembinaan') || str_contains($normalized, 'kasubbagbin') || str_contains($normalized, 'kasubagbin') || str_contains($normalized, 'kepala subbagian')) {
-                return 2;
-            }
-            if (str_contains($normalized, 'kepala seksi intelijen') || preg_match('/\bkasi\s+intel/', $normalized)) {
-                return 3;
-            }
-            if (str_contains($normalized, 'kepala seksi tindak pidana umum') || preg_match('/\bkasi\s+pidum\b/', $normalized) || str_contains($normalized, 'kasipidum')) {
-                return 4;
-            }
-            if (str_contains($normalized, 'kepala seksi tindak pidana khusus') || preg_match('/\bkasi\s+pidsus\b/', $normalized)) {
-                return 5;
-            }
-            if (str_contains($normalized, 'kepala seksi perdata') || preg_match('/\bkasi\s+datun\b/', $normalized)) {
-                return 6;
-            }
-            if (str_contains($normalized, 'pemulihan aset') || str_contains($normalized, 'pengelolaan barang bukti') || str_contains($normalized, 'papbb') || str_contains($normalized, 'pb3r') || preg_match('/\bkasi\s+bb\b/', $normalized)) {
-                return 7;
-            }
-            if (str_contains($normalized, 'kepala seksi') || preg_match('/\bkasi\b/', $normalized)) {
-                return 8;
+            // 2. Eselon IV: Kasubbag Pembinaan & Para Kepala Seksi (pastikan bukan Subseksi/Urusan)
+            $isEselonV = str_contains($normalized, 'subseksi')
+                || str_contains($normalized, 'kasubsi')
+                || str_contains($normalized, 'urusan')
+                || (bool) preg_match('/\bkaur\b/', $normalized);
+
+            if (!$isEselonV) {
+                if (str_contains($normalized, 'kepala subbagian pembinaan') || str_contains($normalized, 'kasubbagbin') || str_contains($normalized, 'kasubagbin') || str_contains($normalized, 'kepala subbag')) {
+                    return 2;
+                }
+                if (str_contains($normalized, 'kepala seksi intel') || preg_match('/\bkasi\s+intel/', $normalized)) {
+                    return 3;
+                }
+                if (str_contains($normalized, 'kepala seksi tindak pidana umum') || str_contains($normalized, 'kepala seksi pidana umum') || preg_match('/\bkasi\s+(tindak\s+)?pidana\s+umum\b/', $normalized) || preg_match('/\bkasi\s+pidum\b/', $normalized) || str_contains($normalized, 'kasipidum')) {
+                    return 4;
+                }
+                if (str_contains($normalized, 'kepala seksi tindak pidana khusus') || str_contains($normalized, 'kepala seksi pidana khusus') || preg_match('/\bkasi\s+(tindak\s+)?pidana\s+khusus\b/', $normalized) || preg_match('/\bkasi\s+pidsus\b/', $normalized) || str_contains($normalized, 'kasipidsus')) {
+                    return 5;
+                }
+                if (str_contains($normalized, 'kepala seksi perdata') || preg_match('/\bkasi\s+datun\b/', $normalized) || str_contains($normalized, 'kasidatun')) {
+                    return 6;
+                }
+                if (str_contains($normalized, 'pemulihan aset') || str_contains($normalized, 'pengelolaan barang bukti') || str_contains($normalized, 'kepala seksi barang bukti') || str_contains($normalized, 'papbb') || str_contains($normalized, 'pb3r') || preg_match('/\bkasi\s+bb\b/', $normalized)) {
+                    return 7;
+                }
+                if (str_contains($normalized, 'kepala seksi') || preg_match('/\bkasi\b/', $normalized)) {
+                    return 8;
+                }
             }
 
             // 3. Eselon V: Para Kepala Urusan (Kaur) & Kepala Subseksi (Kasubsi)
