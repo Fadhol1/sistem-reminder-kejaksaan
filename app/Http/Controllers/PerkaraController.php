@@ -140,7 +140,11 @@ class PerkaraController extends Controller
             abort(403, 'Akses Ditolak: Hanya Admin PIDUM yang dapat membuat perkara baru.');
         }
 
-        $jaksas = \App\Models\User::active()->where('role', 'jaksa')->orderBy('name')->get();
+        $jaksas = \App\Models\User::active()
+            ->where('role', 'jaksa')
+            ->orderBy('urutan_pegawai')
+            ->orderBy('name')
+            ->get();
 
         return view('perkara.create', compact('jaksas'));
     }
@@ -278,6 +282,7 @@ class PerkaraController extends Controller
                     ->orWhereIn('id', $selectedJaksaIds);
             })
             ->orderByDesc('is_active')
+            ->orderBy('urutan_pegawai')
             ->orderBy('name')
             ->get();
 

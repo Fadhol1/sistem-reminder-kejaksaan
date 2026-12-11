@@ -49,8 +49,8 @@ class UserController extends Controller
             }
         }
 
-        // Pengguna terbaru yang baru ditambahkan selalu tampil di paling atas
-        $query->orderByDesc('is_active')->orderBy('id', 'asc');
+        // Urutkan akun aktif di atas, lalu hierarki jabatan (Kajari -> Kasi -> Kaur/Kasubsi -> Pegawai), lalu ID
+        $query->orderedByHierarchy();
 
         $users = $query->paginate(10)->withQueryString();
 
@@ -83,6 +83,7 @@ class UserController extends Controller
             'nomor_hp' => ['nullable', 'string', 'max:20'],
             'pangkat_golongan' => ['nullable', 'string', 'max:255'],
             'jabatan' => ['nullable', 'string', 'max:255'],
+            'urutan_pegawai' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'foto_profil' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:10240'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
@@ -101,6 +102,7 @@ class UserController extends Controller
             'nomor_hp' => $validated['nomor_hp'] ?? null,
             'pangkat_golongan' => $validated['pangkat_golongan'] ?? null,
             'jabatan' => $validated['jabatan'] ?? null,
+            'urutan_pegawai' => $validated['urutan_pegawai'] ?? User::detectUrutanFromJabatan($validated['jabatan'] ?? null, $validated['role']),
             'foto_profil' => $fotoPath,
             'password' => Hash::make($validated['password']),
         ]);
@@ -138,6 +140,7 @@ class UserController extends Controller
             'nomor_hp' => ['nullable', 'string', 'max:20'],
             'pangkat_golongan' => ['nullable', 'string', 'max:255'],
             'jabatan' => ['nullable', 'string', 'max:255'],
+            'urutan_pegawai' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'foto_profil' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:10240'],
         ];
 
@@ -147,6 +150,10 @@ class UserController extends Controller
         }
 
         $validated = $request->validate($rules);
+
+        $oldRole = $user->role;
+        $oldJabatan = $user->jabatan;
+        $oldUrutan = (int) ($user->urutan_pegawai ?? 100);
 
         $user->name = $validated['name'];
         $user->email = $validated['email'];
@@ -166,6 +173,18 @@ class UserController extends Controller
         // Prevent admin from changing their own role maliciously and locking themselves out
         if ($user->id !== $request->user()->id) {
             $user->role = $validated['role'];
+        }
+
+        if (!$request->filled('urutan_pegawai')) {
+            $user->urutan_pegawai = User::detectUrutanFromJabatan($user->jabatan, $user->role);
+        } else {
+            $submittedUrutan = (int) $validated['urutan_pegawai'];
+            $jabatanOrRoleChanged = ($user->jabatan !== $oldJabatan) || ($user->role !== $oldRole);
+            if ($jabatanOrRoleChanged && $submittedUrutan === $oldUrutan && $oldUrutan === User::detectUrutanFromJabatan($oldJabatan, $oldRole)) {
+                $user->urutan_pegawai = User::detectUrutanFromJabatan($user->jabatan, $user->role);
+            } else {
+                $user->urutan_pegawai = $submittedUrutan;
+            }
         }
 
         $passwordChanged = $request->filled('password');

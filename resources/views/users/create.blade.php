@@ -94,8 +94,17 @@
 
             <div>
                 <label for="jabatan" class="block text-sm font-medium text-gray-700 mb-1">Jabatan (Opsional)</label>
-                <input type="text" name="jabatan" id="jabatan" value="{{ old('jabatan') }}" class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus-visible:outline-none focus:border-red-600 focus-visible:ring-2 focus-visible:ring-red-600/20 @error('jabatan') border-red-500 @enderror">
+                <input type="text" name="jabatan" id="jabatan" value="{{ old('jabatan') }}" placeholder="Contoh: Kepala Seksi Tindak Pidana Umum" class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus-visible:outline-none focus:border-red-600 focus-visible:ring-2 focus-visible:ring-red-600/20 @error('jabatan') border-red-500 @enderror">
                 @error('jabatan')
+                <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="urutan_pegawai" class="block text-sm font-medium text-gray-700 mb-1">Nomor Urut Tampil / Hierarki (Opsional)</label>
+                <input type="number" name="urutan_pegawai" id="urutan_pegawai" min="1" max="9999" value="{{ old('urutan_pegawai') }}" placeholder="Kosongkan agar otomatis dari Jabatan/Role" class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus-visible:outline-none focus:border-red-600 focus-visible:ring-2 focus-visible:ring-red-600/20 @error('urutan_pegawai') border-red-500 @enderror">
+                <p class="mt-1 text-xs text-gray-500">Biarkan kosong untuk deteksi otomatis: 1 = Kajari, 2–7 = Kasubbag &amp; Para Kasi, 10–21 = Kaur &amp; Kasubsi, 50–100 = Jaksa &amp; Pegawai.</p>
+                @error('urutan_pegawai')
                 <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
                 @enderror
             </div>

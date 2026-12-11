@@ -150,6 +150,9 @@
                                     </div>
                                     <div class="ml-4">
                                         <div class="flex items-center gap-2">
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200" title="Urutan Hierarki Pegawai">
+                                                #{{ $user->urutan_pegawai ?? 100 }}
+                                            </span>
                                             <span class="text-sm font-semibold {{ $user->isActive() ? 'text-gray-900' : 'text-gray-500 line-through' }}">{{ $user->name }}</span>
                                             @if(!$user->isActive())
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700 border border-slate-300">
