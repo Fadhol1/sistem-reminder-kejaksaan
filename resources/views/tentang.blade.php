@@ -27,8 +27,8 @@
         </div>
 
         <!-- ========================================================
-                                             SEKSI 1: TIM PENGEMBANG (3 DEVELOPERS)
-                                            ======================================================== -->
+                                                     SEKSI 1: TIM PENGEMBANG (3 DEVELOPERS)
+                                                    ======================================================== -->
         <div class="space-y-4">
             <div class="flex items-center justify-between">
                 <div>
@@ -147,7 +147,8 @@
                             </div>
 
                             <h3 class="text-base font-bold text-gray-900 leading-tight">Dendi Ananda Putra</h3>
-                            <p class="text-xs font-semibold text-blue-700 mt-0.5">Frontend, Keamanan &amp; Logika Batas Waktu</p>
+                            <p class="text-xs font-semibold text-blue-700 mt-0.5">Frontend, Keamanan &amp; Logika Tahapan
+                            </p>
 
                             <div class="mt-3 pt-3 border-t border-gray-100 space-y-1.5 text-xs text-gray-600">
                                 <p class="text-gray-500 flex items-center gap-1.5">
@@ -258,8 +259,8 @@
         </div>
 
         <!-- ========================================================
-                                                                                                         SEKSI 2: TENTANG SISTEM SIPETA & KEJAKSAAN NEGERI OKU
-                                                                                                         ======================================================== -->
+                                                                                                                 SEKSI 2: TENTANG SISTEM SIPETA & KEJAKSAAN NEGERI OKU
+                                                                                                                 ======================================================== -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
 
             <!-- Detail Aplikasi SIPETA -->
