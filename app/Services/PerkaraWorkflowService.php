@@ -79,7 +79,7 @@ class PerkaraWorkflowService
                 break;
 
             case self::TAHAP_P19:
-                // Penerbitan P-20 dijalankan secara otomatis oleh sistem (SLA Engine jika melewati batas waktu 14 hari).
+                // Penerbitan P-20 dijalankan secara otomatis oleh sistem (SLA Engine jika melewati batas waktu 7 hari).
                 // Aksi manual yang tersedia untuk Jaksa hanya konfirmasi penerimaan berkas pemenuhan petunjuk.
                 if (!str_contains($status, 'P-20')) {
                     $actions[] = ['id' => 'terima_pemenuhan_p19', 'label' => 'Terima Pemenuhan Petunjuk'];
@@ -87,7 +87,7 @@ class PerkaraWorkflowService
                 break;
 
             case self::TAHAP_P21:
-                // Penerbitan SOP FORM-7 dijalankan secara otomatis oleh sistem (SLA Engine jika melewati batas waktu 14 hari).
+                // Penerbitan SOP FORM-7 dijalankan secara otomatis oleh sistem (SLA Engine jika melewati batas waktu 7 hari).
                 // Aksi manual yang tersedia untuk Jaksa hanya konfirmasi penyerahan Tersangka & Barang Bukti (Tahap II).
                 if (!str_contains($status, 'FORM-7')) {
                     $actions[] = ['id' => 'terima_tahap2', 'label' => 'Penyerahan Tahap II'];
@@ -95,7 +95,7 @@ class PerkaraWorkflowService
                 break;
 
             case self::TAHAP_II:
-                if ($status === 'Menunggu Pelaksanaan Tahap II') {
+                if ($status !== 'Tahap II Selesai') {
                     $actions[] = ['id' => 'tahap2_selesai', 'label' => 'Tahap II Selesai'];
                 }
                 break;
@@ -161,8 +161,10 @@ class PerkaraWorkflowService
             // Jika state telah berubah dari ekspektasi awal (misalnya jaksa baru saja mencatat aksi manual),
             // batalkan auto-transition SYSTEM secara aman agar tidak menimpa kerja jaksa (lost update protection).
             if ($actorType === 'SYSTEM') {
-                if ($lockedPerkara->tahap_saat_ini !== $perkara->tahap_saat_ini || 
-                    $lockedPerkara->status_saat_ini !== $perkara->status_saat_ini) {
+                if (
+                    $lockedPerkara->tahap_saat_ini !== $perkara->tahap_saat_ini ||
+                    $lockedPerkara->status_saat_ini !== $perkara->status_saat_ini
+                ) {
                     \Illuminate\Support\Facades\Log::info("PerkaraWorkflowService: Auto-transition '{$actionId}' dibatalkan untuk Perkara ID {$perkara->id} karena state telah diperbarui oleh pengguna menjadi tahap '{$lockedPerkara->tahap_saat_ini}'.");
                     return false;
                 }
@@ -367,14 +369,14 @@ class PerkaraWorkflowService
                     $newStatus = 'Menunggu Penyerahan Tahap II';
                     $eventName = 'Berkas Dinyatakan Lengkap (P-21)';
                     self::resolveActiveReminders($perkara, self::TAHAP_P24);
-                    self::createReminder($perkara, self::TAHAP_P21, 'SLA Penyerahan Tahap II', 14);
+                    self::createReminder($perkara, self::TAHAP_P21, 'SLA Penyerahan Tahap II', 7);
                     break;
                 case 'hasil_belum_lengkap':
                     $newTahap = self::TAHAP_P19;
                     $newStatus = 'Menunggu Pemenuhan Petunjuk';
                     $eventName = 'Berkas Belum Lengkap, Terbit P-18/P-19';
                     self::resolveActiveReminders($perkara, self::TAHAP_P24);
-                    self::createReminder($perkara, self::TAHAP_P19, 'SLA Pemenuhan Petunjuk', 14);
+                    self::createReminder($perkara, self::TAHAP_P19, 'SLA Pemenuhan Petunjuk', 7);
                     break;
 
                 // Tahap P-19
@@ -390,7 +392,7 @@ class PerkaraWorkflowService
                     $eventName = 'Penerbitan P-20 (Pengembalian SPDP)';
                     if ($actorType === 'SYSTEM') {
                         $eventName .= ' (System Auto-Transition)';
-                        $catatan = $catatan ?? 'Batas waktu 14 hari pemenuhan petunjuk (P-19) terlewati tanpa penyerahan kembali berkas dari penyidik. Sistem secara otomatis mencatat penerbitan P-20 (Waktu Penyidikan Tambahan Habis / Pengembalian SPDP - Perkara Selesai).';
+                        $catatan = $catatan ?? 'Batas waktu 7 hari pemenuhan petunjuk (P-19) terlewati tanpa penyerahan kembali berkas dari penyidik. Sistem secara otomatis mencatat penerbitan P-20 (Waktu Penyidikan Tambahan Habis / Pengembalian SPDP - Perkara Selesai).';
                     } else {
                         $catatan = $catatan ?? 'Penerbitan P-20: Pemberitahuan waktu penyidikan tambahan telah habis dan berkas SPDP dikembalikan ke Penyidik (Perkara Selesai).';
                     }
@@ -415,13 +417,14 @@ class PerkaraWorkflowService
                     $newStatus = 'Menunggu Pelaksanaan Tahap II';
                     $eventName = 'Penyerahan Tersangka & Barang Bukti (Tahap II)';
                     self::resolveActiveReminders($perkara, self::TAHAP_P21);
+                    self::createReminder($perkara, self::TAHAP_II, 'SLA Pelaksanaan Tahap II', 14);
                     break;
                 case 'form7':
                     $newStatus = 'SOP FORM-7 (Pengembalian Berkas & SPDP ke Penyidik)';
                     $eventName = 'Penerbitan SOP FORM-7 (Pengembalian Berkas & SPDP)';
                     if ($actorType === 'SYSTEM') {
                         $eventName .= ' (System Auto-Transition)';
-                        $catatan = $catatan ?? 'Batas waktu 14 hari penyerahan tanggung jawab Tersangka dan Barang Bukti (Tahap II) terlewati. Sistem secara otomatis mencatat penerbitan SOP FORM-7 (Pengembalian berkas perkara & SPDP ke penyidik - Perkara Selesai).';
+                        $catatan = $catatan ?? 'Batas waktu 7 hari penyerahan tanggung jawab Tersangka dan Barang Bukti (Tahap II) terlewati. Sistem secara otomatis mencatat penerbitan SOP FORM-7 (Pengembalian berkas perkara & SPDP ke penyidik - Perkara Selesai).';
                     } else {
                         $catatan = $catatan ?? 'Penerbitan SOP FORM-7: Berkas perkara & SPDP dikembalikan ke Penyidik karena batas waktu Tahap II terlewati (Perkara Selesai).';
                     }
@@ -441,6 +444,26 @@ class PerkaraWorkflowService
                     break;
 
                 // Tahap II
+                case 'p21a':
+                    $newStatus = 'P-21 A (Pemberitahuan Susulan Tahap II)';
+                    $eventName = 'Penerbitan P-21 A (Pemberitahuan Susulan Tahap II)';
+                    if ($actorType === 'SYSTEM') {
+                        $eventName .= ' (System Auto-Transition)';
+                        $catatan = $catatan ?? 'Batas waktu 14 hari pelaksanaan Tahap II terlewati. Sistem secara otomatis mencatat penerbitan P-21 A (Pemberitahuan Susulan Tahap II). Perkara tetap dapat diselesaikan ke Tahap II Selesai.';
+                    } else {
+                        $catatan = $catatan ?? 'Penerbitan P-21 A (Pemberitahuan Susulan Tahap II) kepada Penyidik.';
+                    }
+                    self::resolveActiveReminders($perkara, self::TAHAP_II);
+
+                    $hasP21ATimeline = PerkaraTimeline::where('perkara_id', $perkara->id)
+                        ->where('tahap', self::TAHAP_II)
+                        ->where('status_kegiatan', 'like', '%P-21 A%')
+                        ->exists();
+
+                    if ($hasP21ATimeline && $actorType === 'SYSTEM') {
+                        $eventName = '';
+                    }
+                    break;
                 case 'tahap2_selesai':
                     $newStatus = 'Tahap II Selesai';
                     $eventName = 'Pelaksanaan Tahap II Selesai / Administrasi Penuntutan';
@@ -600,6 +623,9 @@ class PerkaraWorkflowService
     {
         $kegiatan = $timeline->status_kegiatan;
 
+        if (str_contains($kegiatan, 'P-21 A')) {
+            return [self::TAHAP_II, 'Menunggu Pelaksanaan Tahap II'];
+        }
         if (str_contains($kegiatan, 'P-21') || str_contains($kegiatan, 'Lengkap')) {
             return [self::TAHAP_P24, 'Menunggu Penelitian Berkas'];
         }
@@ -670,10 +696,15 @@ class PerkaraWorkflowService
                 self::createReminder($perkara, self::TAHAP_P24, 'SLA Penelitian Berkas (P-24)', 7);
                 break;
             case self::TAHAP_P19:
-                self::createReminder($perkara, self::TAHAP_P19, 'SLA Pemenuhan Petunjuk', 14);
+                self::createReminder($perkara, self::TAHAP_P19, 'SLA Pemenuhan Petunjuk', 7);
                 break;
             case self::TAHAP_P21:
-                self::createReminder($perkara, self::TAHAP_P21, 'SLA Penyerahan Tahap II', 14);
+                self::createReminder($perkara, self::TAHAP_P21, 'SLA Penyerahan Tahap II', 7);
+                break;
+            case self::TAHAP_II:
+                if ($status !== 'Tahap II Selesai') {
+                    self::createReminder($perkara, self::TAHAP_II, 'SLA Pelaksanaan Tahap II', 14);
+                }
                 break;
         }
     }

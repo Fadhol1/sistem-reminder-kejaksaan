@@ -52,7 +52,10 @@ class SLAEngineService
 
             case PerkaraWorkflowService::TAHAP_P21:
                 return 'form7';
-                
+
+            case PerkaraWorkflowService::TAHAP_II:
+                return 'p21a';
+
             case PerkaraWorkflowService::TAHAP_P24:
                 return null;
         }
@@ -106,6 +109,13 @@ class SLAEngineService
         if ($tahap === PerkaraWorkflowService::TAHAP_P21) {
             if (!str_contains($status, 'FORM-7')) {
                 return 'form7';
+            }
+            return null;
+        }
+
+        if ($tahap === PerkaraWorkflowService::TAHAP_II) {
+            if ($status !== 'Tahap II Selesai' && !str_contains($status, 'P-21 A')) {
+                return 'p21a';
             }
             return null;
         }

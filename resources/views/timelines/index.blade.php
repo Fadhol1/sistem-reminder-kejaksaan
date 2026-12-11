@@ -201,7 +201,8 @@
                                                        str_contains($log->status_kegiatan, 'Form-1C') || 
                                                        str_contains($log->status_kegiatan, 'P-20') || 
                                                        str_contains($log->status_kegiatan, 'FORM-7') || 
-                                                       str_contains($log->status_kegiatan, 'FORM-3');
+                                                       str_contains($log->status_kegiatan, 'FORM-3') ||
+                                                       str_contains($log->status_kegiatan, 'P-21 A');
                                     
                                     // Tahap Badge Color Palette
                                     $tahapBg = match($log->tahap) {

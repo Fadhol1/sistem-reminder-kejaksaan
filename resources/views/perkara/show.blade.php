@@ -370,7 +370,7 @@
                                     </svg>
                                     SPDP Dikembalikan (P-20 / Arsip)
                                 </p>
-                                <p class="mt-1 text-slate-600">Waktu penyidikan tambahan oleh Penyidik telah habis (>14 hari
+                                <p class="mt-1 text-slate-600">Waktu penyidikan tambahan oleh Penyidik telah habis (>7 hari
                                     pasca P-19). Berkas SPDP dikembalikan kepada Penyidik dan perkara disimpan ke arsip. Seluruh
                                     jadwal reminder dinonaktifkan.</p>
                             </div>
@@ -385,7 +385,7 @@
                                     Berkas & SPDP Dikembalikan (FORM-7 / Arsip)
                                 </p>
                                 <p class="mt-1 text-slate-600">Tenggat penyerahan tanggung jawab Tersangka dan Barang Bukti
-                                    (Tahap II) terlewati (>14 hari pasca P-21). Berkas Perkara dan SPDP dikembalikan kepada
+                                    (Tahap II) terlewati (>7 hari pasca P-21). Berkas Perkara dan SPDP dikembalikan kepada
                                     Penyidik dan diarsipkan. Seluruh jadwal reminder dinonaktifkan.</p>
                             </div>
                         @elseif($perkara->status_saat_ini === 'Tahap II Selesai')
@@ -400,6 +400,21 @@
                                 </p>
                                 <p class="mt-1 text-emerald-700">Penyerahan Tersangka dan Barang Bukti telah selesai
                                     dilaksanakan secara lengkap.</p>
+                            </div>
+                        @elseif(str_contains($perkara->status_saat_ini, 'P-21 A'))
+                            <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+                                <p class="font-semibold text-amber-950 flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                                    </svg>
+                                    P-21 A Susulan (Tahap II &gt; 14 Hari)
+                                </p>
+                                <p class="mt-1 text-amber-800">Batas waktu 14 hari pelaksanaan Tahap II telah terlewati sehingga
+                                    sistem mencatat penerbitan P-21 A. Perkara tetap dapat diselesaikan melalui tombol
+                                    <strong>Tahap II Selesai</strong>.
+                                </p>
                             </div>
                         @endif
 
@@ -444,6 +459,11 @@
                             <span
                                 class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                                 Teguran Form-1B/1C
+                            </span>
+                        @elseif(str_contains($perkara->status_saat_ini, 'P-21 A'))
+                            <span
+                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                P-21 A Susulan
                             </span>
                         @endif
                     </div>
@@ -592,11 +612,11 @@
                                     <div class="flex items-center gap-1.5 font-bold text-orange-900">
                                         <span
                                             class="px-1.5 py-0.5 bg-orange-600 text-white rounded text-[10px] uppercase font-bold tracking-wider">Uji
-                                            Batas 14 Hari P-19</span>
+                                            Batas 7 Hari P-19</span>
                                         <span>Pemenuhan Petunjuk Jaksa</span>
                                     </div>
                                     <p class="text-orange-900/90 leading-relaxed text-[11px]">
-                                        Penyidik wajib memenuhi petunjuk jaksa maksimal 14 hari. Jika melewati batas waktu (>14
+                                        Penyidik wajib memenuhi petunjuk jaksa maksimal 7 hari. Jika melewati batas waktu (>7
                                         hari), <strong>sistem otomatis menerbitkan P-20</strong> (Pengembalian SPDP),
                                         mengarsipkan perkara, dan menutup seluruh reminder.
                                     </p>
@@ -607,12 +627,12 @@
                                     <div class="flex items-center gap-1.5 font-bold text-emerald-900">
                                         <span
                                             class="px-1.5 py-0.5 bg-emerald-600 text-white rounded text-[10px] uppercase font-bold tracking-wider">Uji
-                                            Batas 14 Hari P-21</span>
+                                            Batas 7 Hari P-21</span>
                                         <span>Penyerahan Tanggung Jawab Tahap II</span>
                                     </div>
                                     <p class="text-emerald-900/90 leading-relaxed text-[11px]">
-                                        Penyidik wajib menyerahkan Tersangka & Barang Bukti maksimal 14 hari pasca P-21. Jika
-                                        melewati batas waktu (>14 hari), <strong>sistem otomatis menerbitkan SOP FORM-7</strong>
+                                        Penyidik wajib menyerahkan Tersangka & Barang Bukti maksimal 7 hari pasca P-21. Jika
+                                        melewati batas waktu (>7 hari), <strong>sistem otomatis menerbitkan SOP FORM-7</strong>
                                         (Pengembalian Berkas & SPDP ke Penyidik), mengarsipkan perkara, dan menutup seluruh
                                         reminder.
                                     </p>
@@ -642,6 +662,19 @@
                                     <p class="text-blue-900/90 leading-relaxed text-[11px]">
                                         Batas waktu koordinasi awal adalah 3 hari. Jika lewat, sistem mencatat tindak lanjut Laporan
                                         SOP Form-1B & Form-1C.
+                                    </p>
+                                </div>
+                            @elseif($perkara->tahap_saat_ini === \App\Services\PerkaraWorkflowService::TAHAP_II && !$isArchivedDev)
+                                <div class="p-3 bg-indigo-100/70 border border-indigo-200 rounded-lg text-xs text-indigo-950 space-y-1">
+                                    <div class="flex items-center gap-1.5 font-bold text-indigo-900">
+                                        <span
+                                            class="px-1.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] uppercase font-bold tracking-wider">Uji
+                                            Batas 14 Hari Tahap II</span>
+                                        <span>Pelaksanaan Tahap II</span>
+                                    </div>
+                                    <p class="text-indigo-900/90 leading-relaxed text-[11px]">
+                                        Pelaksanaan Tahap II memiliki batas waktu 14 hari. Jika melewati batas waktu (&gt;14 hari),
+                                        <strong>sistem otomatis mencatat P-21 A</strong> (Pemberitahuan Susulan) tanpa mengunci perkara.
                                     </p>
                                 </div>
                             @elseif($isArchivedDev)
@@ -701,11 +734,13 @@
                                                     d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                                             </svg>
                                             @if($perkara->tahap_saat_ini === \App\Services\PerkaraWorkflowService::TAHAP_P19)
-                                                <span>Simulasikan >14 Hari ➔ Auto-P20 & Arsipkan</span>
+                                                <span>Simulasikan >7 Hari ➔ Auto-P20 & Arsipkan</span>
                                             @elseif($perkara->tahap_saat_ini === \App\Services\PerkaraWorkflowService::TAHAP_P21)
-                                                <span>Simulasikan >14 Hari ➔ Auto-FORM-7 & Arsipkan</span>
+                                                <span>Simulasikan >7 Hari ➔ Auto-FORM-7 & Arsipkan</span>
                                             @elseif($perkara->tahap_saat_ini === \App\Services\PerkaraWorkflowService::TAHAP_MONITORING)
                                                 <span>Simulasikan >30 Hari ➔ Eksekusi Alur Otomatis</span>
+                                            @elseif($perkara->tahap_saat_ini === \App\Services\PerkaraWorkflowService::TAHAP_II)
+                                                <span>Simulasikan >14 Hari ➔ Auto-P-21 A</span>
                                             @else
                                                 <span>Set Lewat Batas Waktu & Eksekusi Alur Otomatis</span>
                                             @endif
@@ -755,15 +790,15 @@
                                 <p class="text-[11px] font-bold text-amber-950 mb-2 flex items-center gap-1">
                                     <span>⚡ Sandbox State Switcher (Uji Coba Ulang):</span>
                                 </p>
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
                                     <form action="{{ route('perkara.devSimulate', $perkara->id) }}" method="POST">
                                         @csrf
                                         <input type="hidden" name="mode" value="reset_tahap">
                                         <input type="hidden" name="target_tahap" value="P-19">
                                         <button type="submit"
                                             class="w-full px-2 py-1.5 rounded text-[11px] font-semibold bg-white hover:bg-orange-50 text-orange-800 border border-orange-300 shadow-2xs transition-colors"
-                                            title="Set perkara ke Tahap P-19 untuk menguji batas waktu 14 Hari & P-20">
-                                            Set Tahap P-19 (14h)
+                                            title="Set perkara ke Tahap P-19 untuk menguji batas waktu 7 Hari & P-20">
+                                            Set Tahap P-19 (7h)
                                         </button>
                                     </form>
 
@@ -773,8 +808,19 @@
                                         <input type="hidden" name="target_tahap" value="P-21">
                                         <button type="submit"
                                             class="w-full px-2 py-1.5 rounded text-[11px] font-semibold bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs transition-colors"
-                                            title="Set perkara ke Tahap P-21 untuk menguji batas waktu 14 Hari & FORM-7">
-                                            Set Tahap P-21 (14h)
+                                            title="Set perkara ke Tahap P-21 untuk menguji batas waktu 7 Hari & FORM-7">
+                                            Set Tahap P-21 (7h)
+                                        </button>
+                                    </form>
+
+                                    <form action="{{ route('perkara.devSimulate', $perkara->id) }}" method="POST">
+                                        @csrf
+                                        <input type="hidden" name="mode" value="reset_tahap">
+                                        <input type="hidden" name="target_tahap" value="Tahap II">
+                                        <button type="submit"
+                                            class="w-full px-2 py-1.5 rounded text-[11px] font-semibold bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-300 shadow-2xs transition-colors"
+                                            title="Set perkara ke Tahap II untuk menguji batas waktu 14 Hari & P-21 A">
+                                            Set Tahap II (14h)
                                         </button>
                                     </form>
 

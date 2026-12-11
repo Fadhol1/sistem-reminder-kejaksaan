@@ -25,6 +25,7 @@ class NotificationService
     public const EVENT_AUTO_FORM3 = 'AUTO_TRANSITION_FORM3';
     public const EVENT_AUTO_P20 = 'AUTO_TRANSITION_P20';
     public const EVENT_AUTO_FORM7 = 'AUTO_TRANSITION_FORM7';
+    public const EVENT_AUTO_P21A = 'AUTO_TRANSITION_P21A';
     public const EVENT_AUTO_KOORDINASI = 'AUTO_TRANSITION_KOORDINASI';
     public const EVENT_STAGE_TRANSITION = 'STAGE_TRANSITION';
     public const EVENT_STAGE_CORRECTION = 'STAGE_CORRECTION';
@@ -66,6 +67,7 @@ class NotificationService
             self::EVENT_AUTO_FORM3,
             self::EVENT_AUTO_P20,
             self::EVENT_AUTO_FORM7,
+            self::EVENT_AUTO_P21A,
             self::EVENT_AUTO_KOORDINASI,
         ];
         if (in_array($eventType, $pidumEvents)) {
@@ -80,7 +82,7 @@ class NotificationService
         }
 
         // Hilangkan duplikasi dan abaikan akun yang dinonaktifkan (mutasi/nonaktif)
-        return $recipients->filter(fn (User $u) => $u->isActive())->unique('id')->values();
+        return $recipients->filter(fn(User $u) => $u->isActive())->unique('id')->values();
     }
 
     /**
@@ -140,8 +142,8 @@ class NotificationService
     public function notifyJaksaAssigned(Perkara $perkara, array $newlyAssignedJaksaIds): array
     {
         $cleanIds = collect($newlyAssignedJaksaIds)
-            ->map(fn ($id) => (int) $id)
-            ->filter(fn ($id) => $id > 0)
+            ->map(fn($id) => (int) $id)
+            ->filter(fn($id) => $id > 0)
             ->unique()
             ->sort()
             ->values();
@@ -280,6 +282,7 @@ class NotificationService
             'catat_form3' => self::EVENT_AUTO_FORM3,
             'p20' => self::EVENT_AUTO_P20,
             'form7' => self::EVENT_AUTO_FORM7,
+            'p21a' => self::EVENT_AUTO_P21A,
             'tindak_lanjut_koordinasi_overdue' => self::EVENT_AUTO_KOORDINASI,
         ];
 
@@ -295,6 +298,7 @@ class NotificationService
             self::EVENT_AUTO_FORM3 => '🗄️ SOP FORM-3: Pengembalian SPDP & Simpan Arsip',
             self::EVENT_AUTO_P20 => '🗄️ P-20 Diterbitkan: Pengembalian SPDP & Arsip',
             self::EVENT_AUTO_FORM7 => '🗄️ SOP FORM-7 Diterbitkan: Berkas & SPDP Dikembalikan',
+            self::EVENT_AUTO_P21A => '⚠️ P-21 A Diterbitkan: Pemberitahuan Susulan Tahap II',
             self::EVENT_AUTO_KOORDINASI => '⚠️ Tindak Lanjut Form-1B & Form-1C Terbit Otomatis',
         };
 
@@ -302,8 +306,9 @@ class NotificationService
             self::EVENT_AUTO_P17 => "Batas 30 hari SPDP terlewati tanpa berkas. Surat P-17 diterbitkan otomatis ke penyidik.",
             self::EVENT_AUTO_FORM2 => "Batas waktu 30 hari P-17 terlewati. SOP FORM-2 (P-17 Kedua) diterbitkan otomatis ke penyidik.",
             self::EVENT_AUTO_FORM3 => "Batas waktu 30 hari SOP FORM-2 terlewati. Berkas SPDP dikembalikan ke penyidik dan perkara diarsipkan.",
-            self::EVENT_AUTO_P20 => "Batas 14 hari pemenuhan petunjuk (P-19) habis. P-20 diterbitkan, SPDP dikembalikan ke penyidik.",
-            self::EVENT_AUTO_FORM7 => "Batas 14 hari Tahap II (P-21) habis. SOP FORM-7 diterbitkan, Berkas & SPDP dikembalikan ke penyidik.",
+            self::EVENT_AUTO_P20 => "Batas 7 hari pemenuhan petunjuk (P-19) habis. P-20 diterbitkan, SPDP dikembalikan ke penyidik.",
+            self::EVENT_AUTO_FORM7 => "Batas 7 hari Tahap II (P-21) habis. SOP FORM-7 diterbitkan, Berkas & SPDP dikembalikan ke penyidik.",
+            self::EVENT_AUTO_P21A => "Batas waktu 14 hari pelaksanaan Tahap II terlewati. Surat P-21 A (Pemberitahuan Susulan) dicatatkan otomatis.",
             self::EVENT_AUTO_KOORDINASI => "Batas waktu 3 hari koordinasi awal terlewati. Laporan Form-1B & Form-1C dicatatkan otomatis.",
         };
 
@@ -357,7 +362,7 @@ class NotificationService
             title: $title,
             body: $body,
             actorUserId: $actorUserId,
-            keyFactory: fn (User $recipient) => $timelineId !== null
+            keyFactory: fn(User $recipient) => $timelineId !== null
                 ? "stage_p{$perkara->id}_tl{$timelineId}_u{$recipient->id}"
                 : "stage_p{$perkara->id}_{$stageSlug}_{$dateKey}_u{$recipient->id}"
         );
@@ -381,7 +386,7 @@ class NotificationService
             title: $title,
             body: $body,
             actorUserId: null,
-            keyFactory: fn (User $recipient) => "undo_p{$perkara->id}_tl{$correctionTimelineId}_u{$recipient->id}"
+            keyFactory: fn(User $recipient) => "undo_p{$perkara->id}_tl{$correctionTimelineId}_u{$recipient->id}"
         );
     }
 

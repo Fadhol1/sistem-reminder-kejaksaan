@@ -250,13 +250,19 @@ class PerkaraActionApiTest extends TestCase
             'status_saat_ini' => 'Menunggu Penyerahan Tahap II',
         ]);
 
-        // Verifikasi reminder SLA Penyerahan Tahap II (14 hari) dibuat dan aktif
+        // Verifikasi reminder SLA Penyerahan Tahap II (7 hari) dibuat dan aktif
         $this->assertDatabaseHas('perkara_reminders', [
             'perkara_id' => $this->perkara->id,
             'tahap' => PerkaraWorkflowService::TAHAP_P21,
             'jenis_reminder' => 'SLA Penyerahan Tahap II',
             'is_active' => true,
         ]);
+
+        $reminderP21 = PerkaraReminder::where('perkara_id', $this->perkara->id)
+            ->where('tahap', PerkaraWorkflowService::TAHAP_P21)
+            ->where('is_active', true)
+            ->firstOrFail();
+        $this->assertEquals(now()->addDays(7)->toDateString(), $reminderP21->deadline->toDateString());
     }
 
     /**
@@ -292,13 +298,19 @@ class PerkaraActionApiTest extends TestCase
             'status_saat_ini' => 'Menunggu Pemenuhan Petunjuk',
         ]);
 
-        // Verifikasi reminder SLA Pemenuhan Petunjuk (14 hari) dibuat dan aktif
+        // Verifikasi reminder SLA Pemenuhan Petunjuk (7 hari) dibuat dan aktif
         $this->assertDatabaseHas('perkara_reminders', [
             'perkara_id' => $this->perkara->id,
             'tahap' => PerkaraWorkflowService::TAHAP_P19,
             'jenis_reminder' => 'SLA Pemenuhan Petunjuk',
             'is_active' => true,
         ]);
+
+        $reminderP19 = PerkaraReminder::where('perkara_id', $this->perkara->id)
+            ->where('tahap', PerkaraWorkflowService::TAHAP_P19)
+            ->where('is_active', true)
+            ->firstOrFail();
+        $this->assertEquals(now()->addDays(7)->toDateString(), $reminderP19->deadline->toDateString());
     }
 
     /**
@@ -660,5 +672,79 @@ class PerkaraActionApiTest extends TestCase
 
         // Bersihkan data
         $perkara->delete();
+    }
+
+    /**
+     * 16. Tahap II memiliki batas waktu 14 hari dan otomatis masuk ke P-21 A tanpa mengunci perkara.
+     */
+    public function test_tahap2_has_14_day_reminder_and_auto_transitions_to_p21a_without_locking(): void
+    {
+        Sanctum::actingAs($this->jaksaAssigned);
+
+        $this->perkara->update([
+            'tahap_saat_ini' => PerkaraWorkflowService::TAHAP_P21,
+            'status_saat_ini' => 'Menunggu Penyerahan Tahap II',
+        ]);
+
+        // 1. P-21 -> Tahap II melalui API menghasilkan reminder aktif 14 hari
+        $resTahap2 = $this->postJson("/api/perkara/{$this->perkara->id}/actions", [
+            'action_id' => 'terima_tahap2',
+            'catatan' => 'Berkas siap masuk pelaksanaan Tahap II.',
+        ]);
+        $resTahap2->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'tahap_saat_ini' => PerkaraWorkflowService::TAHAP_II,
+                    'status_saat_ini' => 'Menunggu Pelaksanaan Tahap II',
+                ],
+            ]);
+
+        $reminderTahap2 = PerkaraReminder::where('perkara_id', $this->perkara->id)
+            ->where('tahap', PerkaraWorkflowService::TAHAP_II)
+            ->where('jenis_reminder', 'SLA Pelaksanaan Tahap II')
+            ->where('is_active', true)
+            ->firstOrFail();
+        $this->assertEquals(now()->addDays(14)->toDateString(), $reminderTahap2->deadline->toDateString());
+
+        // 2. Simulasikan Tahap II melewati batas waktu (> 14 hari) -> Auto-transition ke P-21 A
+        $reminderTahap2->update([
+            'deadline' => now()->subDay()->toDateString(),
+            'status_urgensi' => 'Overdue',
+        ]);
+
+        app(\App\Services\SLAEngineService::class)->executeEngine();
+        $this->perkara->refresh();
+
+        $this->assertEquals(PerkaraWorkflowService::TAHAP_II, $this->perkara->tahap_saat_ini);
+        $this->assertStringContainsString('P-21 A', $this->perkara->status_saat_ini);
+        $this->assertFalse($this->perkara->isTerkunci());
+        $this->assertDatabaseHas('perkara_timelines', [
+            'perkara_id' => $this->perkara->id,
+            'actor_type' => 'SYSTEM',
+            'tahap' => PerkaraWorkflowService::TAHAP_II,
+        ]);
+        $this->assertFalse(
+            PerkaraReminder::where('perkara_id', $this->perkara->id)->where('is_active', true)->exists()
+        );
+
+        // 3. Tombol Tahap II Selesai tetap tersedia setelah P-21 A dan dapat dieksekusi
+        $resAvailable = $this->getJson("/api/perkara/{$this->perkara->id}/available-actions");
+        $resAvailable->assertStatus(200);
+        $actionIds = collect($resAvailable->json('data'))->pluck('id')->toArray();
+        $this->assertContains('tahap2_selesai', $actionIds);
+
+        $resSelesai = $this->postJson("/api/perkara/{$this->perkara->id}/actions", [
+            'action_id' => 'tahap2_selesai',
+            'catatan' => 'Tahap II dilaksanakan setelah P-21 A terbit.',
+        ]);
+        $resSelesai->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'tahap_saat_ini' => PerkaraWorkflowService::TAHAP_II,
+                    'status_saat_ini' => 'Tahap II Selesai',
+                ],
+            ]);
     }
 }

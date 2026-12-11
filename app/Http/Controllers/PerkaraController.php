@@ -60,15 +60,15 @@ class PerkaraController extends Controller
         if ($request->filled('status_filter')) {
             if ($request->status_filter === 'aktif') {
                 $query->where('status_saat_ini', '!=', 'Tahap II Selesai')
-                      ->where('status_saat_ini', 'not like', '%FORM-3%')
-                      ->where('status_saat_ini', 'not like', '%P-20%')
-                      ->where('status_saat_ini', 'not like', '%FORM-7%');
+                    ->where('status_saat_ini', 'not like', '%FORM-3%')
+                    ->where('status_saat_ini', 'not like', '%P-20%')
+                    ->where('status_saat_ini', 'not like', '%FORM-7%');
             } elseif ($request->status_filter === 'selesai') {
                 $query->where(function ($q) {
                     $q->where('status_saat_ini', 'Tahap II Selesai')
-                      ->orWhere('status_saat_ini', 'like', '%FORM-3%')
-                      ->orWhere('status_saat_ini', 'like', '%P-20%')
-                      ->orWhere('status_saat_ini', 'like', '%FORM-7%');
+                        ->orWhere('status_saat_ini', 'like', '%FORM-3%')
+                        ->orWhere('status_saat_ini', 'like', '%P-20%')
+                        ->orWhere('status_saat_ini', 'like', '%FORM-7%');
                 });
             }
         }
@@ -77,9 +77,9 @@ class PerkaraController extends Controller
         if ($request->boolean('tanpa_jaksa') || $request->input('filter_jaksa') === 'unassigned' || $request->input('status_filter') === 'tanpa_jaksa') {
             if ($request->input('status_filter') === 'selesai') {
                 $query->whereDoesntHave('jaksas')
-                      ->where(function ($sub) {
-                          $sub->whereNull('jaksa')->orWhere('jaksa', '')->orWhere('jaksa', '-');
-                      });
+                    ->where(function ($sub) {
+                        $sub->whereNull('jaksa')->orWhere('jaksa', '')->orWhere('jaksa', '-');
+                    });
             } else {
                 $query->butuhPenugasanJaksa();
             }
@@ -101,14 +101,14 @@ class PerkaraController extends Controller
                 ->where('status_saat_ini', 'not like', '%P-20%')
                 ->where('status_saat_ini', 'not like', '%FORM-7%')
                 ->count(),
-            'ada_overdue'   => (clone $summaryQuery)->whereHas('activeReminders', function ($rQ) {
+            'ada_overdue' => (clone $summaryQuery)->whereHas('activeReminders', function ($rQ) {
                 $rQ->where('status_urgensi', 'Overdue');
             })->count(),
             'tahap_selesai' => (clone $summaryQuery)->where(function ($q) {
                 $q->where('status_saat_ini', 'Tahap II Selesai')
-                  ->orWhere('status_saat_ini', 'like', '%FORM-3%')
-                  ->orWhere('status_saat_ini', 'like', '%P-20%')
-                  ->orWhere('status_saat_ini', 'like', '%FORM-7%');
+                    ->orWhere('status_saat_ini', 'like', '%FORM-3%')
+                    ->orWhere('status_saat_ini', 'like', '%P-20%')
+                    ->orWhere('status_saat_ini', 'like', '%FORM-7%');
             })->count(),
         ];
 
@@ -330,7 +330,7 @@ class PerkaraController extends Controller
 
         $previousJaksaIds = $perkara->jaksas()
             ->pluck('users.id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn($id) => (int) $id)
             ->all();
 
         DB::transaction(function () use ($validated, $perkara) {
@@ -370,7 +370,7 @@ class PerkaraController extends Controller
         });
 
         $newJaksaIds = collect($validated['jaksas'] ?? [])
-            ->map(fn ($id) => (int) $id)
+            ->map(fn($id) => (int) $id)
             ->all();
         $newlyAssignedJaksaIds = array_values(array_diff($newJaksaIds, $previousJaksaIds));
 
@@ -553,10 +553,10 @@ class PerkaraController extends Controller
                     $perkara,
                     \App\Services\PerkaraWorkflowService::TAHAP_P19,
                     'SLA Pemenuhan Petunjuk',
-                    14
+                    7
                 );
 
-                $message = '[DEV SIMULASI] Perkara berhasil diset ke Tahap P-19 (Menunggu Pemenuhan Petunjuk) dengan reminder SLA 14 Hari aktif.';
+                $message = '[DEV SIMULASI] Perkara berhasil diset ke Tahap P-19 (Menunggu Pemenuhan Petunjuk) dengan reminder SLA 7 Hari aktif.';
             } elseif ($target === 'P-21') {
                 $perkara->tahap_saat_ini = \App\Services\PerkaraWorkflowService::TAHAP_P21;
                 $perkara->status_saat_ini = 'Menunggu Penyerahan Tahap II';
@@ -566,10 +566,23 @@ class PerkaraController extends Controller
                     $perkara,
                     \App\Services\PerkaraWorkflowService::TAHAP_P21,
                     'SLA Penyerahan Tahap II',
+                    7
+                );
+
+                $message = '[DEV SIMULASI] Perkara berhasil diset ke Tahap P-21 (Menunggu Penyerahan Tahap II) dengan reminder SLA 7 Hari aktif.';
+            } elseif ($target === 'Tahap II') {
+                $perkara->tahap_saat_ini = \App\Services\PerkaraWorkflowService::TAHAP_II;
+                $perkara->status_saat_ini = 'Menunggu Pelaksanaan Tahap II';
+                $perkara->save();
+
+                \App\Services\PerkaraWorkflowService::createReminder(
+                    $perkara,
+                    \App\Services\PerkaraWorkflowService::TAHAP_II,
+                    'SLA Pelaksanaan Tahap II',
                     14
                 );
 
-                $message = '[DEV SIMULASI] Perkara berhasil diset ke Tahap P-21 (Menunggu Penyerahan Tahap II) dengan reminder SLA 14 Hari aktif.';
+                $message = '[DEV SIMULASI] Perkara berhasil diset ke Tahap II (Menunggu Pelaksanaan Tahap II) dengan pengingat 14 Hari aktif.';
             } elseif ($target === 'Monitoring') {
                 $perkara->tahap_saat_ini = \App\Services\PerkaraWorkflowService::TAHAP_MONITORING;
                 $perkara->status_saat_ini = 'Menunggu Berkas Tahap I';
@@ -638,9 +651,11 @@ class PerkaraController extends Controller
                 $perkara->refresh();
 
                 if (str_contains($perkara->status_saat_ini, 'P-20')) {
-                    $message = '[DEV SIMULASI] Batas waktu 14 hari P-19 terlewati! SLA Engine otomatis menerbitkan "P-20 (Waktu Penyidikan Tambahan Habis / Pengembalian SPDP)". Status perkara Diarsipkan & seluruh reminder dinonaktifkan.';
+                    $message = '[DEV SIMULASI] Batas waktu 7 hari P-19 terlewati! SLA Engine otomatis menerbitkan "P-20 (Waktu Penyidikan Tambahan Habis / Pengembalian SPDP)". Status perkara Diarsipkan & seluruh reminder dinonaktifkan.';
                 } elseif (str_contains($perkara->status_saat_ini, 'FORM-7')) {
-                    $message = '[DEV SIMULASI] Batas waktu 14 hari P-21 terlewati! SLA Engine otomatis menerbitkan "SOP FORM-7 (Pengembalian Berkas & SPDP ke Penyidik)". Status perkara Diarsipkan & seluruh reminder dinonaktifkan.';
+                    $message = '[DEV SIMULASI] Batas waktu 7 hari P-21 terlewati! SLA Engine otomatis menerbitkan "SOP FORM-7 (Pengembalian Berkas & SPDP ke Penyidik)". Status perkara Diarsipkan & seluruh reminder dinonaktifkan.';
+                } elseif (str_contains($perkara->status_saat_ini, 'P-21 A')) {
+                    $message = '[DEV SIMULASI] Batas waktu 14 hari Tahap II terlewati! Sistem otomatis mencatat "P-21 A (Pemberitahuan Susulan Tahap II)". Perkara tetap aktif agar dapat diselesaikan ke Tahap II Selesai.';
                 } elseif (str_contains($perkara->status_saat_ini, 'FORM-3')) {
                     $message = '[DEV SIMULASI] Batas waktu 30 hari SOP FORM-2 terlewati! SLA Engine otomatis menerbitkan "SOP FORM-3 (Pengembalian SPDP)". Status perkara Diarsipkan & seluruh reminder dinonaktifkan.';
                 } elseif (str_contains($perkara->status_saat_ini, 'FORM-2')) {
@@ -663,9 +678,11 @@ class PerkaraController extends Controller
                         app(\App\Services\SLAEngineService::class)->executeEngine();
                         $perkara->refresh();
                         if (str_contains($perkara->status_saat_ini, 'P-20')) {
-                            $message = '[DEV SIMULASI] Deadline diset ' . $customDays . ' hari (Overdue >14 hari). SLA Engine otomatis menerbitkan "P-20 (Pengembalian SPDP / Arsip)".';
+                            $message = '[DEV SIMULASI] Deadline diset ' . $customDays . ' hari (Overdue >7 hari). SLA Engine otomatis menerbitkan "P-20 (Pengembalian SPDP / Arsip)".';
                         } elseif (str_contains($perkara->status_saat_ini, 'FORM-7')) {
-                            $message = '[DEV SIMULASI] Deadline diset ' . $customDays . ' hari (Overdue >14 hari). SLA Engine otomatis menerbitkan "SOP FORM-7 (Pengembalian Berkas & SPDP / Arsip)".';
+                            $message = '[DEV SIMULASI] Deadline diset ' . $customDays . ' hari (Overdue >7 hari). SLA Engine otomatis menerbitkan "SOP FORM-7 (Pengembalian Berkas & SPDP / Arsip)".';
+                        } elseif (str_contains($perkara->status_saat_ini, 'P-21 A')) {
+                            $message = '[DEV SIMULASI] Deadline diset ' . $customDays . ' hari (Lewat batas >14 hari). Sistem otomatis mencatat "P-21 A (Pemberitahuan Susulan Tahap II)".';
                         } else {
                             $message = '[DEV SIMULASI] Deadline diset ' . $customDays . ' hari (Overdue). SLA Engine otomatis dieksekusi. Status kini: "' . $perkara->status_saat_ini . '".';
                         }
